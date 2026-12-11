@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- The tests pass on Windows. The skill check now accepts CRLF line endings, which Windows checkouts use.
+- `init --upgrade` migrates a 0.1 `.kit/tools.json`: the git hooks the kit owned move from Lefthook to the kit's own, and the protected files list is brought up to date. Languages, decisions and approval are kept. Before, only `kit plan --force` made this change, and it dropped every recorded decision.
+- `init` adds missing lines to an existing `.kit/.gitignore`, such as `KIT.md.old`, which `--upgrade` writes. The project's own lines stay.
+- `kit doctor` lists more of what 0.1 left behind: a kit-made `lefthook.yml`, `.kit/NOTICE`, and role files that `kit agents install` will not replace because the kit did not write them (KIT-W140).
+- `KIT.md` and this changelog give the same upgrade steps.
+
+### Added
+
+- `kit resolve secrets off|on` records whether the user wants the optional secrets scan. When it is off, `kit tools install` does not install gitleaks, `kit verify` skips the scan, and `kit status` and `kit doctor` show it as off. Phase 0 now asks about it. Before, `kit tools install` installed gitleaks with brew or winget whenever one was available, even if the user had declined it.
+
+### Upgrading from 0.2.0
+
+Run `npx github:aahadaazar/agent-kit init --upgrade`. If the user declined gitleaks, run `kit resolve secrets off` and `kit approve` next. Then run `kit skills update`, `kit tools install` and `kit doctor`.
+
+### Upgrading from 0.1
+
+1. Run `npx github:aahadaazar/agent-kit init --upgrade`. It replaces the vendored CLI, writes `.kit/KIT.md`, migrates `.kit/skills.json` (keeping `ui`, `models` and disabled skills) and `.kit/tools.json` (keeping languages, decisions and approval), and writes the new role files.
+2. If the user declined gitleaks, run `kit resolve secrets off`, then `kit approve`.
+3. Run `kit tools install`. It writes the kit's own git hooks. The Lefthook hooks they replace are saved as `pre-commit.kit-backup` and `pre-push.kit-backup` in `.git/hooks/`.
+4. Run `kit doctor`. It lists the 0.1 files it recognises.
+
+The kit deletes nothing itself. Show the user this list, then delete what they agree to:
+
+- `KIT.md` in the project root (the playbook is now `.kit/KIT.md`)
+- `lefthook.yml`, and the `.kit-backup` hooks from step 3
+- `.kit/NOTICE`
+- `skills-lock.json` and the 0.1 skills in `.claude/skills/` or `.agents/skills/`
+- the 0.1 role files in `.claude/agents/`, including `lead.md` (the lead is now the main agent and has no role file). Then run `kit agents install` to write the new ones.
+- the numbered stage folders in the project root, with the `CONTEXT.md`, `_shared/` and `_tools/` scaffolding around them. Move the documents in them to `work/`, or back to where they were before 0.1 moved them, and fix the links between them.
+
+The skills have new names, so a skill disabled in 0.1 must be disabled again under its new name (only `tdd` kept its name). Model choices that 0.1 recorded only in `.kit/state.md` go into `models` in `.kit/skills.json`, followed by `kit agents install`. Rewrite `.kit/state.md` from the template in `.kit/KIT.md`, keeping the recorded decisions.
+
 ## 0.2.0
 
 Smaller installs, fewer changes to the host project, and installs that stay in the project.
@@ -22,15 +58,7 @@ Smaller installs, fewer changes to the host project, and installs that stay in t
 
 ### Upgrading from 0.1
 
-Run `npx github:aahadaazar/agent-kit init --upgrade`, then `kit agents install`, `kit tools install` and `kit doctor`. They point out the old root playbook and a kit-made Lefthook config (KIT-W131). The kit removes nothing itself; delete these by hand when ready:
-
-- `KIT.md` in the project root (the playbook is now `.kit/KIT.md`)
-- `lefthook.yml` and the Lefthook git hooks, if the kit created them
-- `skills-lock.json` and the kit's skills in `.claude/skills/` or `.agents/skills/`
-- `NOTICE`
-- the numbered stage folders in the project root (move their contents to `work/` if you want to keep them)
-
-`.kit/skills.json` is migrated to version 2 automatically, keeping `ui` and `models`. The skills have new names, so a skill you disabled in 0.1 must be disabled again under its new name (only `tdd` kept its name).
+Upgrade to 0.2.1 or later and follow its steps above: 0.2.0 cannot migrate a 0.1 `.kit/tools.json` without losing its decisions.
 
 ## 0.1.0
 

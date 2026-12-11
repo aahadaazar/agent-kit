@@ -50,6 +50,7 @@ Nothing else. The kit never moves, renames or rewrites the project's existing fi
 | `kit detect` | lead | Languages, UI, existing tools, harnesses, git hook manager |
 | `kit plan [--force]` | lead | Redrafts `.kit/tools.json` (`--force` drops recorded decisions) |
 | `kit resolve <id> keep-theirs\|use-ours` | lead | Records the user's answer to a tool conflict |
+| `kit resolve secrets off\|on` | lead | Turns the optional secrets scan off or on, as the user chose |
 | `kit approve` | lead, after the user agrees | Marks the manifest approved |
 | `kit tools install` | lead | Installs tools, writes missing configs, git hooks, CI workflow and the agent hook file |
 | `kit skills add <agent>` | lead | Before handing work to an agent: installs its skills and the skills they use |
@@ -102,8 +103,9 @@ Options for each: **keep theirs**, **use ours**, **both, ours owns the gate** (n
 1. **UI:** ask only when `kit detect` says `ui: false` and the project is greenfield: will it have a UI? Record `yes` or `no` as `ui` in `.kit/skills.json` (`auto` follows detection). Without UI, the designer and ui-auditor are not used.
 2. **Specs and tickets:** local markdown in `work/`, or an issue tracker (which one)?
 3. **Models:** if the harness supports a model per agent, which agents run on which model? Record them as `models` in `.kit/skills.json`, for example `{ "builder": "opus", "qa": "sonnet" }`.
+4. **Secrets scan:** gitleaks checks commits for secrets. It is optional. If it is missing, `kit tools install` installs it for the whole machine with brew or winget when one of them is available. Keep it, or turn it off?
 
-Then run `kit resolve` for each tool conflict, fill in `check`/`fix` for any kept tool without preset commands (show the user), record the other answers in `.kit/state.md`, and run `kit agents install` if `ui` or `models` changed.
+Then run `kit resolve` for each tool conflict, `kit resolve secrets off` if the user turned the scan off, fill in `check`/`fix` for any kept tool without preset commands (show the user), record the other answers in `.kit/state.md`, and run `kit agents install` if `ui` or `models` changed.
 
 ### Step 3: Tools and hooks
 
@@ -206,7 +208,7 @@ Failures route back: a verify or QA failure goes to the builder (5). A P0/P1 UI 
 - `kit doctor` checks the environment, the manifest and the git hooks.
 - If a failure looks like a kit bug, run `kit report`. It writes a redacted report and prints a prefilled issue link. **Show the report to the user and ask before opening the link.**
 - `kit skills add` from the vendored CLI fetches skills from the kit's repository at the kit's version tag. Without network, run it later, or through the package: `npx github:aahadaazar/agent-kit skills add <agent>`.
-- **Upgrade:** `npx github:aahadaazar/agent-kit init --upgrade`, then `kit skills update`, `kit agents install` and `kit doctor`.
+- **Upgrade:** `npx github:aahadaazar/agent-kit init --upgrade` (it also rewrites the role files). If `.kit/state.md` says the user declined the secrets scan and `kit status` does not show it as off, run `kit resolve secrets off` and `kit approve` next. Then run `kit skills update`, `kit tools install` and `kit doctor`. Doctor lists files an older version left behind. Show them to the user before deleting any.
 
 ---
 

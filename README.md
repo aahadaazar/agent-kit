@@ -137,7 +137,6 @@ presets/skills.json   skill registry: owner, conditions, dependencies
 skills/               the skills, copied into projects on demand
 agents/               role file templates
 templates/            config files the CLI writes when they are missing
-scripts/              maintainer tools (not shipped)
 docs/index.html       the interactive guide
 docs/errors.md        every error code and what to do
 test/                 node:test suite and sample repos

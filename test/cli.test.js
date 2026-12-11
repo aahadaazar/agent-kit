@@ -360,7 +360,8 @@ test('registry, bundled skills and agent templates agree, and uses lists exactly
     assert.deepStrictEqual(Object.keys(s).filter((k) => !['name', 'owner', 'enabled', 'when', 'uses', 'note'].includes(k)), [], `${s.name}: unexpected keys (no repo or commit in the registry)`);
     const dir = path.join(root, 'skills', s.name);
     const skill = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
-    assert.match(skill, new RegExp(`^---\\nname: ${s.name}\\n`), `${s.name}: SKILL.md name must match its folder`);
+    // Windows checkouts may turn line endings into CRLF.
+    assert.match(skill, new RegExp(`^---\\r?\\nname: ${s.name}\\r?\\n`), `${s.name}: SKILL.md name must match its folder`);
     assert.ok(roles.includes(s.owner), `${s.name}: owner ${s.owner} has no template in agents/`);
     for (const d of s.uses || []) assert.ok(names.has(d), `${s.name} uses ${d}, which is not in the registry`);
     // Agents read a skill named in backticks, so it must be installed with it.
@@ -398,6 +399,65 @@ test('init --upgrade turns a 0.1 roster into a registry and keeps disabled skill
   assert.strictEqual(reg.version, 2);
   assert.strictEqual(reg.skills.find((s) => s.name === 'tdd').enabled, false);
   assert.ok(!JSON.stringify(reg).includes('x/y'));
+});
+
+test('init --upgrade: a 0.1 manifest moves to the kit\'s own git hooks and keeps its decisions; .gitignore gains missing lines', () => {
+  const dir = repo('empty');
+  kit(dir, ['init']);
+  const m = manifest(dir);
+  Object.assign(m, { kitVersion: '0.1.0', approved: true, protected: ['.kit/tools.json', 'lefthook.yml'] });
+  m.global.hooks = { tool: 'lefthook', install: 'npx --yes lefthook install', mode: 'ours' };
+  fs.writeFileSync(path.join(dir, '.kit', 'tools.json'), JSON.stringify(m));
+  fs.writeFileSync(path.join(dir, '.kit', '.gitignore'), 'logs/\nmine/\n');
+  const r = kit(dir, ['init', '--upgrade']);
+  assert.match(r.out, /git hooks are now written by the kit \(was lefthook\)/);
+  const next = manifest(dir);
+  assert.deepStrictEqual(next.global.hooks, { tool: 'kit', mode: 'ours' });
+  assert.strictEqual(next.approved, true);
+  assert.strictEqual(next.kitVersion, VERSION);
+  assert.ok(next.protected.includes('.kit/tools.json') && next.protected.includes('.husky/**'));
+  const gi = fs.readFileSync(path.join(dir, '.kit', '.gitignore'), 'utf8').split('\n');
+  assert.ok(gi.includes('mine/') && gi.includes('KIT.md.old'));
+  assert.strictEqual(gi.filter((l) => l === 'logs/').length, 1);
+  // A hook manager the user kept is not touched.
+  next.global.hooks = { tool: 'husky', mode: 'theirs' };
+  fs.writeFileSync(path.join(dir, '.kit', 'tools.json'), JSON.stringify(next));
+  kit(dir, ['init', '--upgrade']);
+  assert.deepStrictEqual(manifest(dir).global.hooks, { tool: 'husky', mode: 'theirs' });
+});
+
+test('resolve secrets off: nothing is installed, verify skips the scan, status and doctor say so', () => {
+  const dir = repo('empty');
+  kit(dir, ['init']);
+  assert.match(kit(dir, ['resolve', 'secrets', 'maybe']).out, /KIT-E113/);
+  assert.strictEqual(kit(dir, ['resolve', 'secrets', 'off']).code, 0);
+  assert.strictEqual(manifest(dir).global.secrets.enabled, false);
+  assert.strictEqual(manifest(dir).approved, false);
+  kit(dir, ['approve']);
+  assert.match(kit(dir, ['status']).out, /secrets: gitleaks\(off\)/);
+  const install = kit(dir, ['tools', 'install', '--dry-run']);
+  assert.doesNotMatch(install.out, /gitleaks|W301/);
+  const v = JSON.parse(kit(dir, ['verify', '--stage', 'ci', '--json']).stdout);
+  assert.strictEqual(v.results.find((x) => x.step === 'secrets').status, 'off');
+  const doc = kit(dir, ['doctor']).out;
+  assert.match(doc, /gitleaks turned off by the user/);
+  assert.doesNotMatch(doc, /W301/);
+  kit(dir, ['resolve', 'secrets', 'on']);
+  assert.strictEqual(manifest(dir).global.secrets.enabled, true);
+});
+
+test('doctor points out files left from kit 0.1, including role files agents install may not replace', () => {
+  const dir = repo('empty');
+  kit(dir, ['init']);
+  fs.writeFileSync(path.join(dir, 'lefthook.yml'), '# Created by kit. Both hooks call the same entry point.\n');
+  fs.writeFileSync(path.join(dir, '.kit', 'NOTICE'), 'third-party notices');
+  fs.writeFileSync(path.join(dir, '.kit', 'agents', 'product.md'), 'You are the kit **product** agent.\n');
+  const doc = kit(dir, ['doctor']).out;
+  assert.match(doc, /KIT-W131 lefthook\.yml/);
+  assert.match(doc, /KIT-W131 \.kit\/NOTICE/);
+  assert.match(doc, /KIT-W140 \.kit\/agents\/product\.md/);
+  assert.doesNotMatch(doc, /KIT-W140 \.kit\/agents\/builder\.md/);
+  assert.match(kit(dir, ['agents', 'install']).out, /role file from kit 0\.1/);
 });
 
 // ---------- guard and git hooks ----------

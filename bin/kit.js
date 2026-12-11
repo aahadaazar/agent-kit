@@ -31,7 +31,7 @@ const CODES = {
   E110: 'The tool manifest is not approved. Resolve conflicts, then run `kit approve`',
   E111: 'There are unresolved conflicts in .kit/tools.json',
   E112: 'Unknown conflict id',
-  E113: 'Invalid decision. Use keep-theirs or use-ours',
+  E113: 'Invalid decision. Use keep-theirs or use-ours (on or off for secrets)',
   E114: 'A kept tool has no commands. Fill in check/fix for it in .kit/tools.json',
   E120: 'Presets or templates are missing from this kit install. Run the command through the package (npx)',
   E121: 'Unknown agent or skill',
@@ -413,6 +413,25 @@ function plan(det) {
 
 // ---------- manifest ----------
 
+// Bring a manifest from an older kit up to this version, keeping every decision.
+// Kit 0.1 used Lefthook for the git hooks it owned; the kit now writes its own.
+function migrateManifest(m) {
+  const global = loadGlobalPreset();
+  const changes = [];
+  const h = m.global && m.global.hooks;
+  if (h && h.mode === 'ours' && h.tool !== global.hooks.tool) {
+    m.global.hooks = { tool: global.hooks.tool, mode: 'ours' };
+    changes.push(`git hooks are now written by the kit (was ${h.tool})`);
+  }
+  const prot = uniq([...(m.protected || []), ...global.protected]);
+  if (prot.length !== (m.protected || []).length) {
+    m.protected = prot;
+    changes.push('protected files list updated');
+  }
+  m.kitVersion = KIT_VERSION;
+  return changes;
+}
+
 function loadManifest() {
   if (!exists(MANIFEST)) throw new KitError('E100');
   const m = readJson(MANIFEST);
@@ -465,6 +484,16 @@ function printConflicts(m) {
 function cmdResolve() {
   const [, id, decision] = argv;
   const m = loadManifest();
+  // The secrets scan is optional: `kit resolve secrets off` records that the user declined it.
+  if (id === 'secrets' && m.global.secrets) {
+    if (!['on', 'off'].includes(decision)) throw new KitError('E113', decision);
+    m.global.secrets.enabled = decision === 'on';
+    m.approved = false;
+    saveManifest(m);
+    log({ cmd: 'resolve', id, decision });
+    console.log(`secrets: ${decision}. Run \`kit approve\` when the user agrees.`);
+    return 0;
+  }
   const c = m.conflicts.find((x) => x.id === id);
   if (!c) throw new KitError('E112', id);
   if (!['keep-theirs', 'use-ours'].includes(decision)) throw new KitError('E113', decision);
@@ -501,7 +530,8 @@ function cmdStatus() {
     const steps = Object.entries(l.steps).map(([n, s]) => `${n}=${s.pending ? 'PENDING' : s.enabled === false ? `${s.tool}(off)` : s.tool}`).join('  ');
     console.log(`- ${l.key} (${l.root}): ${steps}`);
   }
-  console.log(`hooks: ${m.global.hooks.mode} | secrets: ${m.global.secrets ? m.global.secrets.tool : 'none'}`);
+  const sec = m.global.secrets;
+  console.log(`hooks: ${m.global.hooks.mode} | secrets: ${sec ? `${sec.tool}${sec.enabled === false ? '(off)' : ''}` : 'none'}`);
   printConflicts(m);
   const last = readJson(path.join(KIT_DIR, 'last-verify.json'));
   if (last) console.log(`\nLast verify: stage ${last.stage}, ${last.ok ? 'PASS' : 'FAIL'} at ${last.at}`);
@@ -644,7 +674,7 @@ function cmdToolsInstall() {
 
   // secrets scanner
   const sec = m.global.secrets;
-  if (sec && !onPath(sec.tool)) {
+  if (sec && sec.enabled !== false && !onPath(sec.tool)) {
     const cmd = sec.install && sec.install[process.platform];
     const bin = cmd && cmd.split(' ')[0];
     if (cmd && onPath(bin)) {
@@ -887,14 +917,35 @@ function skillsSection(role, own, uses) {
 
 // One role file per agent that applies: .claude/agents/ for Claude Code,
 // .kit/agents/ for other harnesses (the main agent switches roles by reading it).
-function cmdAgentsInstall() {
-  const reg = loadRegistry();
-  const m = readJson(MANIFEST);
-  const { rules, list } = loadTemplates();
+function roleTargets(m) {
   const harnesses = uniq([...((m && m.harnesses) || []), ...detectHarnesses(ROOT)]);
   const targets = [];
   if (harnesses.includes('claude-code')) targets.push({ dir: path.join(ROOT, '.claude', 'agents'), claude: true });
   if (!harnesses.length || harnesses.some((h) => h !== 'claude-code')) targets.push({ dir: path.join(KIT_DIR, 'agents'), claude: false });
+  return { harnesses, targets };
+}
+
+// Role files the kit would write but may not, because someone else wrote them
+// (for example a role file from kit 0.1, which had no generated marker).
+function foreignRoleFiles(m) {
+  const reg = loadRegistry();
+  const out = [];
+  for (const t of loadTemplates().list) {
+    if (!roleApplies(t, reg, m)) continue;
+    for (const tg of roleTargets(m).targets) {
+      const file = path.join(tg.dir, `${t.role}.md`);
+      const cur = readText(file);
+      if (cur !== null && !cur.includes(GEN_MARK)) out.push(rel(ROOT, file));
+    }
+  }
+  return out;
+}
+
+function cmdAgentsInstall() {
+  const reg = loadRegistry();
+  const m = readJson(MANIFEST);
+  const { rules, list } = loadTemplates();
+  const { harnesses, targets } = roleTargets(m);
   const warnings = [];
   for (const t of list) {
     const keep = roleApplies(t, reg, m);
@@ -916,7 +967,7 @@ function cmdAgentsInstall() {
         : '';
       const content = front + body;
       if (cur === content) continue;
-      if (cur !== null && !cur.includes(GEN_MARK)) { warnings.push(`KIT-W140: ${rel(ROOT, file)} exists and was not written by the kit, left unchanged`); continue; }
+      if (cur !== null && !cur.includes(GEN_MARK)) { warnings.push(`KIT-W140: ${rel(ROOT, file)} exists and was not written by the kit, left unchanged. If it is a role file from kit 0.1, delete it and run \`kit agents install\` again`); continue; }
       if (flag('--dry-run')) { console.log(`  [dry-run] write ${rel(ROOT, file)}`); continue; }
       fs.mkdirSync(tg.dir, { recursive: true });
       fs.writeFileSync(file, content);
@@ -1029,7 +1080,8 @@ function cmdVerify() {
   if (tokens.includes('secrets') && m.global.secrets && (!only || only.includes('secrets'))) {
     const sec = m.global.secrets;
     const cmd = stage === 'ci' && sec.ciCheck ? sec.ciCheck : sec.check;
-    if (!onPath(sec.tool)) results.push({ lang: 'global', step: 'secrets', mode: 'check', tool: sec.tool, status: sec.optional ? 'warn' : 'missing', note: 'not installed' });
+    if (sec.enabled === false) results.push({ lang: 'global', step: 'secrets', mode: 'check', tool: sec.tool, status: 'off', note: 'turned off' });
+    else if (!onPath(sec.tool)) results.push({ lang: 'global', step: 'secrets', mode: 'check', tool: sec.tool, status: sec.optional ? 'warn' : 'missing', note: 'not installed' });
     else {
       const r = run(cmd, ROOT);
       const status = r.code === 0 ? 'pass' : 'fail';
@@ -1122,6 +1174,11 @@ function cmdDoctor() {
   if ((readText(path.join(ROOT, 'KIT.md')) || '').startsWith('# KIT.md')) add('WARN', 'W131', 'KIT.md in the project root is from kit 0.1 and no longer read. The playbook is .kit/KIT.md');
   const reg = readJson(path.join(KIT_DIR, 'skills.json'));
   if (reg && !(reg.version >= 2)) add('WARN', 'W131', `.kit/skills.json is in the 0.1 format. Run \`npx ${PACKAGE_NAME} init --upgrade\``);
+  if ((readText(path.join(ROOT, 'lefthook.yml')) || '').includes('Created by kit')) add('WARN', 'W131', 'lefthook.yml is from kit 0.1 and no longer used. Delete it');
+  if (exists(path.join(KIT_DIR, 'NOTICE'))) add('WARN', 'W131', '.kit/NOTICE is from kit 0.1 and no longer used. Delete it');
+  try {
+    for (const f of foreignRoleFiles(readJson(MANIFEST))) add('WARN', 'W140', `${f} was not written by the kit, so \`kit agents install\` leaves it. If it is a role file from kit 0.1, delete it and run \`kit agents install\``);
+  } catch { /* no templates in this install: nothing to compare */ }
   let m = null;
   try { m = loadManifest(); add('OK', '', '.kit/tools.json'); } catch (e) { add('FAIL', e.code, e.message); }
   if (m) {
@@ -1136,7 +1193,8 @@ function cmdDoctor() {
     }
     for (const b of bins) add(onPath(b) ? 'OK' : 'FAIL', onPath(b) ? '' : 'E201', `${b} on PATH`);
     const sec = m.global.secrets;
-    if (sec) add(onPath(sec.tool) ? 'OK' : 'WARN', onPath(sec.tool) ? '' : 'W301', `${sec.tool} on PATH (optional)`);
+    if (sec && sec.enabled === false) add('OK', '', `${sec.tool} turned off by the user`);
+    else if (sec) add(onPath(sec.tool) ? 'OK' : 'WARN', onPath(sec.tool) ? '' : 'W301', `${sec.tool} on PATH (optional)`);
     if (m.global.hooks.mode === 'ours' && m.approved) {
       const dir = gitHooksDir();
       const ok = Boolean(dir) && HOOKS.every(([n]) => (readText(path.join(dir, n)) || '').includes(HOOK_MARK));
@@ -1258,6 +1316,8 @@ function confirmRoot() {
   return true;
 }
 
+const GITIGNORE = ['logs/', 'report.md', 'report.json', 'last-verify.json', 'detect.json', 'KIT.md.new', 'KIT.md.old'];
+
 function cmdInit() {
   requirePresets();
   const upgrade = flag('--upgrade');
@@ -1300,11 +1360,25 @@ function cmdInit() {
   const reg = readJson(regFile);
   if (!reg) writeJson(regFile, preset);
   else if (upgrade || !(reg.version >= 2)) { writeJson(regFile, migrateRegistry(reg, preset)); console.log('Updated .kit/skills.json. Your enabled, ui and models settings are kept.'); }
+  // Add the lines this version needs; keep any the project added.
   const gi = path.join(KIT_DIR, '.gitignore');
-  if (!exists(gi)) fs.writeFileSync(gi, 'logs/\nreport.md\nreport.json\nlast-verify.json\ndetect.json\nKIT.md.new\nKIT.md.old\n');
+  const giCur = readText(gi) || '';
+  const giHave = new Set(giCur.split(/\r?\n/).map((s) => s.trim()));
+  const giMissing = GITIGNORE.filter((x) => !giHave.has(x));
+  if (giMissing.length) {
+    fs.writeFileSync(gi, `${giCur}${giCur && !giCur.endsWith('\n') ? '\n' : ''}${giMissing.join('\n')}\n`);
+    if (giCur) console.log(`Updated .kit/.gitignore (added ${giMissing.join(', ')})`);
+  }
   log({ cmd: 'init', upgrade });
+  const m = exists(MANIFEST) ? readJson(MANIFEST) : null;
   if (!exists(MANIFEST)) cmdPlan();
-  else console.log('.kit/tools.json already exists. Kept it.');
+  else if (upgrade && m) {
+    const changes = migrateManifest(m);
+    saveManifest(m);
+    console.log(changes.length
+      ? `Updated .kit/tools.json: ${changes.join('; ')}. Languages, decisions and approval are kept.`
+      : '.kit/tools.json already exists. Kept it.');
+  } else console.log('.kit/tools.json already exists. Kept it.');
   cmdAgentsInstall();
   console.log('\nNo skills are installed yet: each agent gets its skills the first time it works (`kit skills add <agent>`).');
   console.log('Next: ask your agent to "read .kit/KIT.md and run Phase 0".');
@@ -1323,6 +1397,7 @@ Setup (run from the project root through the package, for example: npx ${PACKAGE
   detect [--json] [--harness id]  Show languages, UI, existing tools, harnesses, hooks
   plan [--force]                Draft .kit/tools.json from presets + detection
   resolve <id> <decision>       Record the user's answer: keep-theirs | use-ours
+  resolve secrets off|on        Turn the optional secrets scan off or on
   approve                       Mark the manifest approved (no open conflicts)
   tools install [--dry-run]     Install tools, write missing configs, git hooks, CI, agent hooks
 

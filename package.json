@@ -1,6 +1,6 @@
 {
   "name": "agent-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Agent kit: lazily installed skills, specialized agents, gated workflow and a deterministic verify CLI for greenfield and brownfield projects.",
   "bin": {
     "kit": "bin/kit.js"
