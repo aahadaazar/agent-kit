@@ -1,0 +1,79 @@
+{
+  "stages": {
+    "edit": [
+      "format:fix",
+      "lint:fix",
+      "lint"
+    ],
+    "commit": [
+      "format:fix",
+      "lint:fix",
+      "lint",
+      "secrets"
+    ],
+    "push": [
+      "typecheck",
+      "test"
+    ],
+    "ci": [
+      "format",
+      "lint",
+      "typecheck",
+      "test",
+      "audit",
+      "secrets"
+    ]
+  },
+  "secrets": {
+    "tool": "gitleaks",
+    "check": "gitleaks protect --staged --redact --no-banner",
+    "ciCheck": "gitleaks detect --redact --no-banner",
+    "optional": true,
+    "install": {
+      "darwin": "brew install gitleaks",
+      "linux": "brew install gitleaks",
+      "win32": "winget install --id Gitleaks.Gitleaks -e"
+    },
+    "manual": "Install gitleaks from https://github.com/gitleaks/gitleaks/releases if no package manager is available."
+  },
+  "hooks": {
+    "tool": "kit",
+    "existing": {
+      "husky": {
+        "files": [
+          ".husky"
+        ]
+      },
+      "pre-commit": {
+        "files": [
+          ".pre-commit-config.yaml"
+        ]
+      },
+      "lefthook": {
+        "files": [
+          "lefthook.yml",
+          "lefthook.yaml",
+          ".lefthook.yml",
+          ".lefthook.yaml"
+        ]
+      },
+      "simple-git-hooks": {
+        "files": [
+          ".simple-git-hooks.json",
+          ".simple-git-hooks.js"
+        ]
+      }
+    }
+  },
+  "protected": [
+    ".github/workflows/kit-verify.yml",
+    "lefthook.yml",
+    "lefthook.yaml",
+    ".lefthook.yml",
+    ".lefthook.yaml",
+    ".husky/**",
+    ".pre-commit-config.yaml",
+    ".simple-git-hooks.json",
+    ".simple-git-hooks.js"
+  ]
+}

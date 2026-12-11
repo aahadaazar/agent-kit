@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "ui": "auto",
+  "models": {},
+  "skills": [
+    { "name": "interview", "owner": "product", "enabled": true },
+    { "name": "domain-language", "owner": "product", "enabled": true },
+    { "name": "scope-review", "owner": "product", "enabled": true, "uses": ["interview"] },
+    { "name": "write-spec", "owner": "product", "enabled": true, "uses": ["domain-language"] },
+    { "name": "architecture-audit", "owner": "architect", "enabled": true, "uses": ["module-design", "domain-language"] },
+    { "name": "module-design", "owner": "architect", "enabled": true, "uses": ["domain-language"] },
+    { "name": "write-tickets", "owner": "architect", "enabled": true },
+    { "name": "tdd", "owner": "builder", "enabled": true, "uses": ["module-design"] },
+    { "name": "react-performance", "owner": "builder", "enabled": true, "when": "react" },
+    { "name": "visual-direction", "owner": "designer", "enabled": true, "when": "ui" },
+    { "name": "design-review", "owner": "designer", "enabled": true, "when": "ui", "uses": ["visual-direction"] },
+    { "name": "ui-audit", "owner": "ui-auditor", "enabled": true, "when": "ui" },
+    { "name": "browser-testing", "owner": "qa", "enabled": true, "when": "ui" }
+  ]
+}

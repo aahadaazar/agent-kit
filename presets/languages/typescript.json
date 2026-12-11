@@ -1,0 +1,187 @@
+{
+  "id": "typescript",
+  "name": "TypeScript / JavaScript",
+  "markers": [
+    "package.json"
+  ],
+  "extensions": [
+    ".ts",
+    ".tsx",
+    ".mts",
+    ".cts",
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs"
+  ],
+  "runner": "node",
+  "setup": "{pm_install}",
+  "steps": {
+    "format": {
+      "tool": "biome",
+      "check": "{pmx} biome format {files}",
+      "fix": "{pmx} biome format --write {files}",
+      "install": "{pm_add_dev} @biomejs/biome",
+      "config": {
+        "path": "biome.json",
+        "template": "biome.json"
+      }
+    },
+    "lint": {
+      "tool": "biome",
+      "check": "{pmx} biome lint {files}",
+      "fix": "{pmx} biome lint --write {files}",
+      "install": "{pm_add_dev} @biomejs/biome"
+    },
+    "typecheck": {
+      "tool": "tsc",
+      "check": "{pmx} tsc --noEmit",
+      "install": "{pm_add_dev} typescript",
+      "requires": "tsconfig"
+    },
+    "test": {
+      "tool": "vitest",
+      "check": "{pmx} vitest run --passWithNoTests",
+      "install": "{pm_add_dev} vitest"
+    },
+    "audit": {
+      "tool": "{pm} audit",
+      "check": "{pm} audit --audit-level=high",
+      "optional": true
+    }
+  },
+  "alternatives": {
+    "eslint": {
+      "step": "lint",
+      "tool": "eslint",
+      "check": "{pmx} eslint {files}",
+      "fix": "{pmx} eslint --fix {files}"
+    },
+    "oxlint": {
+      "step": "lint",
+      "tool": "oxlint",
+      "check": "{pmx} oxlint {files}",
+      "fix": "{pmx} oxlint --fix {files}"
+    },
+    "prettier": {
+      "step": "format",
+      "tool": "prettier",
+      "check": "{pmx} prettier --check {files}",
+      "fix": "{pmx} prettier --write {files}"
+    },
+    "jest": {
+      "step": "test",
+      "tool": "jest",
+      "check": "{pmx} jest --passWithNoTests"
+    },
+    "test-script": {
+      "step": "test",
+      "tool": "package.json test script",
+      "check": "{pm} test"
+    }
+  },
+  "existing": {
+    "biome": {
+      "steps": [
+        "format",
+        "lint"
+      ],
+      "files": [
+        "biome.json",
+        "biome.jsonc"
+      ],
+      "deps": [
+        "@biomejs/biome"
+      ]
+    },
+    "eslint": {
+      "steps": [
+        "lint"
+      ],
+      "files": [
+        "eslint.config.js",
+        "eslint.config.mjs",
+        "eslint.config.cjs",
+        "eslint.config.ts",
+        ".eslintrc",
+        ".eslintrc.js",
+        ".eslintrc.cjs",
+        ".eslintrc.json",
+        ".eslintrc.yml",
+        ".eslintrc.yaml"
+      ],
+      "deps": [
+        "eslint"
+      ]
+    },
+    "oxlint": {
+      "steps": [
+        "lint"
+      ],
+      "files": [
+        ".oxlintrc.json"
+      ],
+      "deps": [
+        "oxlint"
+      ]
+    },
+    "prettier": {
+      "steps": [
+        "format"
+      ],
+      "files": [
+        ".prettierrc",
+        ".prettierrc.json",
+        ".prettierrc.js",
+        ".prettierrc.cjs",
+        ".prettierrc.mjs",
+        ".prettierrc.yaml",
+        ".prettierrc.yml",
+        "prettier.config.js",
+        "prettier.config.cjs",
+        "prettier.config.mjs"
+      ],
+      "deps": [
+        "prettier"
+      ]
+    },
+    "jest": {
+      "steps": [
+        "test"
+      ],
+      "files": [
+        "jest.config.js",
+        "jest.config.ts",
+        "jest.config.mjs",
+        "jest.config.cjs"
+      ],
+      "deps": [
+        "jest"
+      ]
+    },
+    "vitest": {
+      "steps": [
+        "test"
+      ],
+      "files": [
+        "vitest.config.ts",
+        "vitest.config.js",
+        "vitest.config.mts",
+        "vitest.config.mjs"
+      ],
+      "deps": [
+        "vitest"
+      ]
+    }
+  },
+  "protected": [
+    "biome.json",
+    "biome.jsonc",
+    "eslint.config.*",
+    ".eslintrc*",
+    ".prettierrc*",
+    "prettier.config.*",
+    ".oxlintrc.json",
+    "tsconfig.json"
+  ]
+}

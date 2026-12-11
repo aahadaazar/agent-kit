@@ -1,0 +1,39 @@
+{
+  "id": "rust",
+  "name": "Rust",
+  "markers": ["Cargo.toml"],
+  "extensions": [".rs"],
+  "runner": "cargo",
+  "setup": "cargo fetch",
+  "steps": {
+    "format": {
+      "tool": "rustfmt",
+      "check": "cargo fmt --all -- --check",
+      "fix": "cargo fmt --all",
+      "install": "rustup component add rustfmt"
+    },
+    "lint": {
+      "tool": "clippy",
+      "check": "cargo clippy --all-targets -- -D warnings",
+      "fix": "cargo clippy --all-targets --fix --allow-dirty --allow-staged",
+      "install": "rustup component add clippy"
+    },
+    "typecheck": {
+      "tool": "cargo check",
+      "check": "cargo check --all-targets"
+    },
+    "test": {
+      "tool": "cargo test",
+      "check": "cargo test"
+    },
+    "audit": {
+      "tool": "cargo-audit",
+      "check": "cargo audit",
+      "install": "cargo install cargo-audit --locked",
+      "optional": true
+    }
+  },
+  "alternatives": {},
+  "existing": {},
+  "protected": ["rustfmt.toml", ".rustfmt.toml", "clippy.toml", ".clippy.toml"]
+}

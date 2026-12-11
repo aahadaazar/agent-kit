@@ -1,0 +1,27 @@
+{
+  "id": "java-maven",
+  "name": "Java / Kotlin (Maven)",
+  "markers": ["pom.xml"],
+  "extensions": [".java", ".kt", ".kts"],
+  "runner": "maven",
+  "setup": "{mvnw} -q -DskipTests dependency:go-offline",
+  "steps": {
+    "format": {
+      "tool": "spotless",
+      "check": "{mvnw} -q spotless:check",
+      "fix": "{mvnw} -q spotless:apply",
+      "manual": "Add the Spotless Maven plugin to pom.xml (for example with google-java-format or ktlint). The kit does not edit build files. The agent proposes the pom.xml change and the user approves it."
+    },
+    "typecheck": {
+      "tool": "maven compile",
+      "check": "{mvnw} -q -DskipTests compile"
+    },
+    "test": {
+      "tool": "maven test",
+      "check": "{mvnw} -q test"
+    }
+  },
+  "alternatives": {},
+  "existing": {},
+  "protected": ["checkstyle.xml", "pmd.xml", ".editorconfig"]
+}

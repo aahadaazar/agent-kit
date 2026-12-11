@@ -1,0 +1,152 @@
+# Contributing
+
+How to change presets, skills and agents, release the kit, and handle bug reports.
+
+## Presets
+
+A preset maps one language onto the kit contract: `format`, `lint`, `typecheck`, `test`, `audit`. Presets are data. Adding a language is a JSON file, not a code change.
+
+### File shape
+
+`presets/languages/<id>.json`:
+
+```json
+{
+  "id": "python",
+  "name": "Python",
+  "markers": ["pyproject.toml", "requirements.txt"],
+  "extensions": [".py"],
+  "setup": "{py_install}",
+  "steps": {
+    "lint": {
+      "tool": "ruff",
+      "check": "{py}ruff check {files}",
+      "fix": "{py}ruff check --fix {files}",
+      "install": "{py_add_dev} ruff",
+      "config": { "path": "ruff.toml", "template": "ruff.toml" }
+    }
+  },
+  "alternatives": {
+    "flake8": { "step": "lint", "tool": "flake8", "check": "{py}flake8 {files}" }
+  },
+  "existing": {
+    "flake8": { "steps": ["lint"], "files": [".flake8"], "text": [{ "file": "setup.cfg", "contains": "[flake8" }] }
+  },
+  "protected": [".flake8", "ruff.toml"]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `markers` | Files that mark a project root. `*` globs are allowed (`*.csproj`). The outermost match wins. |
+| `extensions` | File types this language owns. Changed files are routed by extension. |
+| `setup` | Installs project dependencies. Run by `kit setup` and CI. |
+| `steps.<name>.check` | Command that must exit 0. |
+| `steps.<name>.fix` | Optional auto-fix command, used in the `edit` and `commit` stages. A failing fix is not a failure. The check after it decides. |
+| `steps.<name>.install` | Installs the tool. Commands using `{pm_add_dev}` / `{py_add_dev}` / `composer require` / `bundle add` are project installs and are skipped in CI. |
+| `steps.<name>.config` | Template written to the language root if the file is missing. Never overwrites. |
+| `steps.<name>.optional` | A missing tool or failure is a warning, not a failure. |
+| `steps.<name>.failOnOutput` | Fail when the command prints anything (for `gofmt -l`). |
+| `steps.<name>.warnCodes` | Exit codes that count as a warning (pytest exit 5 = no tests). |
+| `steps.<name>.manual` | Needs a build-file change first. The step starts disabled. |
+| `steps.<name>.requires` | `tsconfig`: only plan the step when the project uses TypeScript. |
+| `alternatives` | Commands for tools a brownfield repo may already use. Used when the user picks keep-theirs. |
+| `existing` | How to detect tools already in the repo: config `files`, package `deps`, or `text` inside a file. |
+| `protected` | Config files the guard hook blocks agents from editing. |
+
+### Placeholders
+
+Filled when the manifest is planned:
+
+| Placeholder | Values |
+|---|---|
+| `{pm}` `{pmx}` `{pm_add_dev}` `{pm_install}` | npm / pnpm / yarn / bun, from the lockfile or `packageManager` |
+| `{py}` | Module runner: `uv run `, `poetry run `, `pipenv run `, or `python -m ` |
+| `{pyx}` | Console-script runner: same as `{py}`, but empty for plain pip |
+| `{py_add_dev}` `{py_install}` | Matching install commands |
+| `{ruby_test}` | `bundle exec rspec` if `spec/` exists, else `bundle exec rake test` |
+
+Filled at run time:
+
+| Placeholder | Values |
+|---|---|
+| `{files}` | Changed files for this language, quoted, relative to its root. `.` when checking everything or when the list is very long. |
+| `{mvnw}` `{gradlew}` | The wrapper script if present (`./mvnw`, `mvnw.cmd`, ...), else `mvn` / `gradle` |
+
+A command without `{files}` always runs on the whole language root (type checkers, test runners).
+
+### Adding a language
+
+1. Copy the closest preset and change it.
+2. Add a fixture under `test/fixtures/<name>/` with the minimal files that mark the language.
+3. Add a test that runs `kit detect` and `kit init` on the fixture and checks the planned steps.
+4. Run the real tools once on a real repo before publishing.
+
+## Skills and agents
+
+### The registry
+
+`presets/skills.json` lists every skill the kit ships:
+
+| Field | Meaning |
+|---|---|
+| `name` | Folder under `skills/` |
+| `owner` | The one agent that reads it |
+| `when` | `ui` or `react`: only for projects with a UI, or using React |
+| `uses` | Skills this one tells the agent to read. `kit skills add` installs them too, transitively |
+| `enabled` | Users turn a skill off in `.kit/skills.json` |
+
+### Writing a skill
+
+Every skill is written for the kit and lives in `skills/<name>/SKILL.md`. Do not copy third-party skills in: their licenses would have to travel into every project, and projects should not carry traces of where a skill came from.
+
+- Frontmatter: `name` (the folder name) and `description` (what it does and when to use it).
+- Name a skill by its job, in plain words.
+- Keep it short: what an agent needs to do the job, in this project's layout (`work/`, `GLOSSARY.md`, `docs/adr/`, `.kit/state.md`). One file unless a second file is clearly worth it.
+- To point at another skill, write its name in backticks, and list it under `uses` in `presets/skills.json`. Agents read every skill named that way, so `kit skills add` installs them together.
+- Add the skill to the owner's role in `agents/<role>.md` if the role needs to say when to use it, and to the agents table in `KIT.md`.
+
+`npm test` checks that the registry, `skills/` and `agents/` agree, that `uses` lists exactly the skills each `SKILL.md` names, and that no license or copyright text is in `skills/`.
+
+### Role files
+
+`agents/<role>.md` are templates for the role files `kit agents install` writes into projects. The frontmatter gives `name`, `description`, `tools` and optionally `when: ui`. `{{skills}}` is replaced with the agent's enabled skills and their paths, and `agents/_rules.md` is appended to every role. Generated files carry a marker comment; files without it are never overwritten.
+
+## Maintaining the kit
+
+### Releases
+
+1. Update `CHANGELOG.md`.
+2. Bump `version` in `package.json` (semver). A change to the shape of `.kit/tools.json` is a major bump, and `kit init --upgrade` or `kit doctor` must say how to migrate.
+3. `npm test` must pass, and the CI matrix must be green.
+4. Tag the release `v<version>` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`. **Required.** A project's vendored CLI fetches skills from the kit repository at the tag matching its version, so `kit skills add` fails with KIT-E203 in every project on an untagged version.
+5. `npm publish --access public`, if publishing to npm.
+
+Projects pin the version they vendored in `.kit/cli/package.json`. `kit doctor` warns when the running and vendored versions differ. Never move or delete a released tag.
+
+### CI matrix
+
+`.github/workflows/test.yml` runs the test suite on Ubuntu, macOS and Windows with Node 18, 20 and 22. The smoke job runs `init` on every fixture.
+
+### Knowing what goes wrong for users
+
+Cheapest first:
+
+1. **Error codes.** Every failure prints `KIT-Exxx`. Keep `docs/errors.md` in sync with `CODES` in `bin/kit.js` (a test checks this). Never reuse a code for a different meaning.
+2. **Local logs.** Every command appends one JSON line to `.kit/logs/kit.log`. Nothing leaves the machine.
+3. **`kit report`.** Builds a redacted bundle (versions, OS, languages, last verify statuses, failing output, last 30 log lines) with the repo path, home path and username replaced. It saves `.kit/report.md` and prints a prefilled GitHub issue link. The playbook tells agents to show the report and ask the user before opening the link.
+4. **Telemetry (not built).** If issues stop giving the full picture, add opt-in anonymous events: command, ok/fail, error code, OS, kit version, language ids. Ask once in Phase 0, default off, respect `DO_NOT_TRACK` and `KIT_TELEMETRY=0`. Never send code, paths, repo names or org names. People run this on client repos.
+
+### Test fixtures
+
+`test/fixtures/` holds small repo shapes the kit must handle. Tests copy a fixture into a temp dir, run `git init`, and run the CLI there. Fixtures only need the marker files detection looks at (`package.json`, `go.mod`, ...), not real source code.
+
+Every bug that involves a repo shape the kit got wrong becomes a folder under `test/fixtures/` and a test that reproduces it. The fixture set becomes a map of the real repos your users have.
+
+### What not to build
+
+The CLI orchestrates tools. It does not reimplement them. If a feature needs a parser, a linter rule engine or a package manager, find the existing tool and call it.
+
+## The interactive guide
+
+`docs/index.html` is a single static page (no build step) served by GitHub Pages from `/docs`. Its language data is a copy of `presets/languages/`, so update the `LANGS` block when a preset changes. The GIFs in `docs/assets/` were recorded from this page with Playwright and converted with ffmpeg. `docs/assets/terminal.svg` replays real CLI output.

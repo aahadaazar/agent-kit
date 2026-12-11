@@ -1,0 +1,4 @@
+# Created by kit. Edit with the user's approval only.
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false

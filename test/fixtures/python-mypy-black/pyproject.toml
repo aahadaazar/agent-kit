@@ -1,0 +1,9 @@
+[project]
+name = "legacy-py"
+version = "0.1.0"
+
+[tool.black]
+line-length = 88
+
+[tool.mypy]
+strict = true

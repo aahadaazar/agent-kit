@@ -1,0 +1,31 @@
+{
+  "id": "dotnet",
+  "name": "C# / .NET",
+  "markers": ["*.sln", "*.slnx", "*.csproj", "*.fsproj"],
+  "extensions": [".cs", ".fs"],
+  "runner": "dotnet",
+  "setup": "dotnet restore",
+  "steps": {
+    "format": {
+      "tool": "dotnet format",
+      "check": "dotnet format --verify-no-changes",
+      "fix": "dotnet format"
+    },
+    "typecheck": {
+      "tool": "dotnet build",
+      "check": "dotnet build --no-restore -warnaserror"
+    },
+    "test": {
+      "tool": "dotnet test",
+      "check": "dotnet test --no-restore"
+    },
+    "audit": {
+      "tool": "dotnet list package --vulnerable",
+      "check": "dotnet list package --vulnerable --include-transitive",
+      "optional": true
+    }
+  },
+  "alternatives": {},
+  "existing": {},
+  "protected": [".editorconfig", "Directory.Build.props"]
+}

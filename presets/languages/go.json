@@ -1,0 +1,45 @@
+{
+  "id": "go",
+  "name": "Go",
+  "markers": ["go.mod"],
+  "extensions": [".go"],
+  "runner": "go",
+  "setup": "go mod download",
+  "steps": {
+    "format": {
+      "tool": "gofmt",
+      "check": "gofmt -l {files}",
+      "fix": "gofmt -w {files}",
+      "failOnOutput": true
+    },
+    "lint": {
+      "tool": "golangci-lint",
+      "check": "golangci-lint run",
+      "fix": "golangci-lint run --fix",
+      "install": "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest",
+      "config": { "path": ".golangci.yml", "template": "golangci.yml" }
+    },
+    "typecheck": {
+      "tool": "go vet",
+      "check": "go vet ./..."
+    },
+    "test": {
+      "tool": "go test",
+      "check": "go test ./..."
+    },
+    "audit": {
+      "tool": "govulncheck",
+      "check": "govulncheck ./...",
+      "install": "go install golang.org/x/vuln/cmd/govulncheck@latest",
+      "optional": true
+    }
+  },
+  "alternatives": {},
+  "existing": {
+    "golangci-lint": {
+      "steps": ["lint"],
+      "files": [".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"]
+    }
+  },
+  "protected": [".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"]
+}

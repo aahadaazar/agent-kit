@@ -1,0 +1,41 @@
+{
+  "id": "ruby",
+  "name": "Ruby",
+  "markers": ["Gemfile"],
+  "extensions": [".rb", ".rake"],
+  "runner": "bundler",
+  "setup": "bundle install",
+  "steps": {
+    "format": {
+      "tool": "rubocop (layout)",
+      "check": "bundle exec rubocop --only Layout {files}",
+      "fix": "bundle exec rubocop --only Layout -a {files}",
+      "install": "bundle add rubocop --group development",
+      "config": { "path": ".rubocop.yml", "template": "rubocop.yml" }
+    },
+    "lint": {
+      "tool": "rubocop",
+      "check": "bundle exec rubocop {files}",
+      "fix": "bundle exec rubocop -a {files}",
+      "install": "bundle add rubocop --group development"
+    },
+    "test": {
+      "tool": "rspec / rake test",
+      "check": "{ruby_test}"
+    },
+    "audit": {
+      "tool": "bundler-audit",
+      "check": "bundle exec bundle-audit check --update",
+      "install": "bundle add bundler-audit --group development",
+      "optional": true
+    }
+  },
+  "alternatives": {},
+  "existing": {
+    "rubocop": {
+      "steps": ["format", "lint"],
+      "files": [".rubocop.yml"]
+    }
+  },
+  "protected": [".rubocop.yml"]
+}

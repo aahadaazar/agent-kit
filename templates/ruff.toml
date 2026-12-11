@@ -1,0 +1,5 @@
+# Created by kit. Edit with the user's approval only.
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]

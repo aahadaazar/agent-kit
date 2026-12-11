@@ -1,0 +1,42 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git config --global user.email ci@example.com && git config --global user.name ci
+      - run: npm test
+
+  smoke:
+    # Runs init on every fixture to catch detection regressions.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: init on fixtures
+        shell: bash
+        run: |
+          for f in test/fixtures/*/; do
+            name=$(basename "$f")
+            tmp=$(mktemp -d)
+            cp -r "$f". "$tmp"
+            (cd "$tmp" && git init -q && node "$GITHUB_WORKSPACE/bin/kit.js" init && node "$GITHUB_WORKSPACE/bin/kit.js" status) || { echo "failed on $name"; exit 1; }
+          done

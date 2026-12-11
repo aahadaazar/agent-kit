@@ -1,0 +1,52 @@
+{
+  "id": "php",
+  "name": "PHP",
+  "markers": ["composer.json"],
+  "extensions": [".php"],
+  "runner": "composer",
+  "setup": "composer install",
+  "steps": {
+    "format": {
+      "tool": "php-cs-fixer",
+      "check": "php vendor/bin/php-cs-fixer fix --dry-run --diff {files}",
+      "fix": "php vendor/bin/php-cs-fixer fix {files}",
+      "install": "composer require --dev friendsofphp/php-cs-fixer",
+      "config": { "path": ".php-cs-fixer.dist.php", "template": "php-cs-fixer.dist.php" }
+    },
+    "typecheck": {
+      "tool": "phpstan",
+      "check": "php vendor/bin/phpstan analyse --no-progress",
+      "install": "composer require --dev phpstan/phpstan",
+      "config": { "path": "phpstan.neon", "template": "phpstan.neon" }
+    },
+    "test": {
+      "tool": "phpunit",
+      "check": "php vendor/bin/phpunit"
+    },
+    "audit": {
+      "tool": "composer audit",
+      "check": "composer audit",
+      "optional": true
+    }
+  },
+  "alternatives": {
+    "pint": {
+      "step": "format",
+      "tool": "pint",
+      "check": "php vendor/bin/pint --test {files}",
+      "fix": "php vendor/bin/pint {files}"
+    },
+    "psalm": {
+      "step": "typecheck",
+      "tool": "psalm",
+      "check": "php vendor/bin/psalm --no-progress"
+    }
+  },
+  "existing": {
+    "php-cs-fixer": { "steps": ["format"], "files": [".php-cs-fixer.php", ".php-cs-fixer.dist.php"] },
+    "pint": { "steps": ["format"], "files": ["pint.json"] },
+    "phpstan": { "steps": ["typecheck"], "files": ["phpstan.neon", "phpstan.neon.dist"] },
+    "psalm": { "steps": ["typecheck"], "files": ["psalm.xml", "psalm.xml.dist"] }
+  },
+  "protected": [".php-cs-fixer.php", ".php-cs-fixer.dist.php", "pint.json", "phpstan.neon", "phpstan.neon.dist", "psalm.xml"]
+}

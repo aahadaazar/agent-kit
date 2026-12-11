@@ -1,0 +1,211 @@
+{
+  "id": "python",
+  "name": "Python",
+  "markers": [
+    "pyproject.toml",
+    "requirements.txt",
+    "setup.py",
+    "setup.cfg",
+    "Pipfile"
+  ],
+  "extensions": [
+    ".py",
+    ".pyi"
+  ],
+  "runner": "python",
+  "setup": "{py_install}",
+  "steps": {
+    "format": {
+      "tool": "ruff",
+      "check": "{py}ruff format --check {files}",
+      "fix": "{py}ruff format {files}",
+      "install": "{py_add_dev} ruff",
+      "config": {
+        "path": "ruff.toml",
+        "template": "ruff.toml"
+      }
+    },
+    "lint": {
+      "tool": "ruff",
+      "check": "{py}ruff check {files}",
+      "fix": "{py}ruff check --fix {files}",
+      "install": "{py_add_dev} ruff"
+    },
+    "typecheck": {
+      "tool": "pyright",
+      "check": "{py}pyright",
+      "install": "{py_add_dev} pyright",
+      "config": {
+        "path": "pyrightconfig.json",
+        "template": "pyrightconfig.json"
+      }
+    },
+    "test": {
+      "tool": "pytest",
+      "check": "{py}pytest -q",
+      "install": "{py_add_dev} pytest",
+      "warnCodes": [
+        5
+      ],
+      "warnNote": "pytest found no tests"
+    },
+    "audit": {
+      "tool": "pip-audit",
+      "check": "{pyx}pip-audit",
+      "install": "{py_add_dev} pip-audit",
+      "optional": true
+    }
+  },
+  "alternatives": {
+    "black": {
+      "step": "format",
+      "tool": "black",
+      "check": "{py}black --check {files}",
+      "fix": "{py}black {files}"
+    },
+    "flake8": {
+      "step": "lint",
+      "tool": "flake8",
+      "check": "{py}flake8 {files}"
+    },
+    "pylint": {
+      "step": "lint",
+      "tool": "pylint",
+      "check": "{py}pylint {files}"
+    },
+    "mypy": {
+      "step": "typecheck",
+      "tool": "mypy",
+      "check": "{py}mypy ."
+    },
+    "pyrefly": {
+      "step": "typecheck",
+      "tool": "pyrefly",
+      "check": "{pyx}pyrefly check"
+    },
+    "ty": {
+      "step": "typecheck",
+      "tool": "ty",
+      "check": "{pyx}ty check"
+    }
+  },
+  "existing": {
+    "ruff": {
+      "steps": [
+        "format",
+        "lint"
+      ],
+      "files": [
+        "ruff.toml",
+        ".ruff.toml"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.ruff"
+        }
+      ]
+    },
+    "black": {
+      "steps": [
+        "format"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.black"
+        }
+      ]
+    },
+    "flake8": {
+      "steps": [
+        "lint"
+      ],
+      "files": [
+        ".flake8"
+      ],
+      "text": [
+        {
+          "file": "setup.cfg",
+          "contains": "[flake8"
+        },
+        {
+          "file": "tox.ini",
+          "contains": "[flake8"
+        }
+      ]
+    },
+    "pylint": {
+      "steps": [
+        "lint"
+      ],
+      "files": [
+        ".pylintrc",
+        "pylintrc"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.pylint"
+        }
+      ]
+    },
+    "mypy": {
+      "steps": [
+        "typecheck"
+      ],
+      "files": [
+        "mypy.ini",
+        ".mypy.ini"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.mypy"
+        },
+        {
+          "file": "setup.cfg",
+          "contains": "[mypy"
+        }
+      ]
+    },
+    "pyright": {
+      "steps": [
+        "typecheck"
+      ],
+      "files": [
+        "pyrightconfig.json"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.pyright"
+        }
+      ]
+    },
+    "pyrefly": {
+      "steps": [
+        "typecheck"
+      ],
+      "files": [
+        "pyrefly.toml"
+      ],
+      "text": [
+        {
+          "file": "pyproject.toml",
+          "contains": "[tool.pyrefly"
+        }
+      ]
+    }
+  },
+  "protected": [
+    "ruff.toml",
+    ".ruff.toml",
+    "pyrightconfig.json",
+    "mypy.ini",
+    ".mypy.ini",
+    ".flake8",
+    ".pylintrc",
+    "pyrefly.toml"
+  ]
+}

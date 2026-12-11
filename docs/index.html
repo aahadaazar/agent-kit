@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-kit: how a change gets through</title>
+<meta name="description" content="Interactive guide to agent-kit: skills, specialized agents, gated stages and one verify command for any language.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e9edf0;
+    --sheet: #f6f8f9;
+    --ink: #1c2a39;
+    --muted: #566676;
+    --rail: #9aa8b5;
+    --route: #2f5d8c;
+    --go: #2e8b57;
+    --caution: #d9961a;
+    --stop: #c2362f;
+    --term: #16202b;
+    --term-ink: #d8e3ec;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--body); }
+  a { color: var(--route); }
+  :focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; letter-spacing: 0.005em; }
+  h1 { font-size: clamp(42px, 6vw, 72px); }
+  h2 { font-size: clamp(32px, 4.4vw, 48px); margin-bottom: 10px; }
+  h3 { font-size: 24px; font-weight: 600; }
+  p { margin: 0 0 12px; max-width: 68ch; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 60ch; }
+  code, pre, kbd { font-family: var(--mono); font-size: 0.86em; }
+  section { padding: 72px 0; border-top: 1px solid #cfd7de; }
+  button { font: 600 16px var(--body); cursor: pointer; }
+
+  /* header */
+  header { padding: 28px 0 0; }
+  .brand { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand b { font: 700 22px var(--display); }
+  .brand nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; }
+  .brand nav a { color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+  .brand nav a:hover { border-color: var(--route); }
+
+  /* hero */
+  .hero { padding: 56px 0 24px; }
+  .hero h1 { max-width: 20ch; }
+  .hero .lede { margin-top: 16px; }
+  .switch { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin: 28px 0 8px; }
+  .switch button { background: transparent; border: 0; padding: 9px 20px; color: var(--ink); }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+  .replay { margin-left: 12px; background: none; border: 0; color: var(--route); text-decoration: underline; padding: 8px 4px; }
+  .line-board { background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; margin-top: 12px; padding: 18px 12px 8px; overflow-x: auto; }
+  .line-board svg { display: block; min-width: 860px; width: 100%; height: auto; }
+  .stn { cursor: pointer; }
+  .stn circle.ring { fill: var(--sheet); stroke: var(--ink); stroke-width: 3; transition: fill .25s; }
+  .stn.passed circle.ring { fill: var(--ink); }
+  .stn.sel circle.ring { stroke: var(--route); stroke-width: 5; }
+  .stn text { font: 600 15px var(--display); fill: var(--ink); }
+  .stn text.who { font: 500 12px var(--body); fill: var(--muted); }
+  .lamp { fill: #c9d1d8; stroke: var(--ink); stroke-width: 1.5; transition: fill .2s; }
+  .lamp.on { fill: var(--go); }
+  .gate-label { font: 500 11px var(--mono); fill: var(--muted); }
+  .readout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; padding: 14px 10px 10px; border-top: 1px dashed var(--rail); margin-top: 6px; }
+  .readout h3 { margin-bottom: 4px; }
+  .readout dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
+  .readout dt { color: var(--muted); }
+  .readout dd { margin: 0; }
+
+  /* phase 0 */
+  .phase { display: grid; grid-template-columns: 300px 1fr; gap: 28px; margin-top: 28px; }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps li { counter-increment: s; }
+  .steps button { width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid var(--rail); padding: 10px 14px; color: var(--ink); font-weight: 500; }
+  .steps button::before { content: counter(s); font: 700 20px var(--display); color: var(--muted); margin-right: 12px; }
+  .steps button[aria-selected="true"] { border-color: var(--route); background: var(--sheet); font-weight: 600; }
+  .steps button[aria-selected="true"]::before { color: var(--route); }
+  .step-body p { max-width: 62ch; }
+  .term { background: var(--term); color: var(--term-ink); border-radius: 12px; padding: 16px 18px; margin: 14px 0 0; overflow-x: auto; font: 13.5px/1.55 var(--mono); white-space: pre; min-height: 120px; }
+  .term .cmd { color: #9ccfff; }
+  .term .ok { color: #7fd49a; }
+  .term .bad { color: #ff8b80; }
+  .term .warn { color: #f2c66d; }
+  .term .dim { color: #7f93a6; }
+  .who-runs { font-size: 15px; color: var(--muted); }
+
+  /* interlocking */
+  .lock { display: grid; grid-template-columns: 1fr 300px; gap: 28px; margin-top: 24px; align-items: start; }
+  .lock-board { background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; padding: 10px; overflow-x: auto; }
+  .lock-board svg { display: block; width: 100%; min-width: 620px; height: auto; }
+  .agent-node { cursor: pointer; }
+  .agent-node rect { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; }
+  .agent-node text { font: 600 16px var(--display); fill: var(--ink); }
+  .agent-node.active rect { fill: var(--ink); }
+  .agent-node.active text { fill: var(--sheet); }
+  .skill-node text { font: 500 13px var(--mono); fill: var(--muted); }
+  .skill-node.active text { fill: var(--ink); font-weight: 600; }
+  .wire { fill: none; stroke: var(--rail); stroke-width: 1.4; opacity: .55; transition: opacity .2s, stroke .2s; }
+  .wire.active { stroke: var(--route); stroke-width: 3; opacity: 1; }
+  .agent-card { background: var(--sheet); border-left: 4px solid var(--route); padding: 16px 18px; border-radius: 0 12px 12px 0; }
+  .agent-card h3 { margin-bottom: 6px; }
+  .agent-card ul { margin: 6px 0 12px; padding-left: 18px; }
+  .agent-card .no { color: var(--stop); }
+
+  /* conflicts */
+  .desk { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 24px; }
+  .conflict { padding: 14px 0; border-bottom: 1px solid #cfd7de; }
+  .conflict h3 { font-size: 20px; }
+  .conflict p { font-size: 15px; color: var(--muted); margin: 2px 0 10px; }
+  .choice { display: inline-flex; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .choice button { background: var(--sheet); border: 0; padding: 8px 14px; color: var(--ink); font-size: 15px; }
+  .choice button + button { border-left: 2px solid var(--ink); }
+  .choice button[aria-pressed="true"] { background: var(--route); color: #fff; }
+  .approve { margin-top: 18px; background: var(--ink); color: var(--sheet); border: 0; border-radius: 8px; padding: 11px 20px; }
+  .approve:disabled { background: #b8c2cb; color: #5d6b78; cursor: not-allowed; }
+  .desk .term { min-height: 380px; }
+
+  /* stages */
+  .matrix { width: 100%; border-collapse: collapse; margin-top: 24px; background: var(--sheet); border-radius: 12px; overflow: hidden; }
+  .matrix th, .matrix td { padding: 12px 10px; text-align: center; border-bottom: 1px solid #d6dde3; }
+  .matrix th { font: 600 17px var(--display); }
+  .matrix th:first-child, .matrix td:first-child { text-align: left; padding-left: 16px; }
+  .matrix tbody tr { cursor: pointer; }
+  .matrix tbody tr:hover, .matrix tbody tr.sel { background: #e3ebf2; }
+  .matrix tbody tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--route); }
+  .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); vertical-align: middle; }
+  .dot.run { background: var(--go); }
+  .dot.fix { background: var(--caution); }
+  .dot.off { background: transparent; border-color: #c2ccd5; }
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .stage-note { margin-top: 16px; padding: 14px 18px; background: var(--sheet); border-radius: 12px; }
+
+  /* languages */
+  .langs { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; margin-top: 24px; align-items: start; }
+  .bars { background: var(--sheet); border: 2px solid var(--ink); border-radius: 14px; padding: 14px 16px; }
+  .bar-row { display: grid; grid-template-columns: 180px 1fr; align-items: center; gap: 12px; padding: 7px 6px; border-radius: 8px; cursor: pointer; width: 100%; background: none; border: 0; text-align: left; color: var(--ink); font-weight: 500; font-size: 15px; }
+  .bar-row:hover, .bar-row[aria-pressed="true"] { background: #e3ebf2; }
+  .segs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .seg { height: 18px; border-radius: 4px; background: #d3dbe2; }
+  .seg.has { background: var(--route); }
+  .seg.manual { background: repeating-linear-gradient(45deg, var(--caution) 0 5px, #f3d48f 5px 10px); }
+  .seg-head { display: grid; grid-template-columns: 180px 1fr; gap: 12px; padding: 0 6px 6px; font: 600 14px var(--display); color: var(--muted); }
+  .seg-head div:last-child { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+  .tag { font: 500 12px var(--body); color: var(--caution); margin-left: 6px; }
+  .lang-detail table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .lang-detail td { padding: 7px 4px; border-bottom: 1px solid #d6dde3; }
+  .lang-detail td:first-child { color: var(--muted); width: 110px; }
+
+  footer { padding: 56px 0 72px; border-top: 1px solid #cfd7de; }
+  .install { display: inline-block; margin-top: 10px; background: var(--term); color: var(--term-ink); padding: 12px 18px; border-radius: 10px; font: 15px var(--mono); }
+
+  @media (max-width: 860px) {
+    .phase, .lock, .desk, .langs, .readout { grid-template-columns: 1fr; }
+    .bar-row, .seg-head { grid-template-columns: 120px 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap brand">
+    <b>agent-kit</b>
+    <nav aria-label="Sections">
+      <a href="#phase0">Setup</a>
+      <a href="#agents">Agents</a>
+      <a href="#conflicts">Conflicts</a>
+      <a href="#stages">Checks</a>
+      <a href="#languages">Languages</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Every change runs the same line.</h1>
+    <p class="lede">Drop the kit into a repo. Agents take a change from idea to release through fixed stops, and nothing moves past a signal until a real command says it passed.</p>
+    <div>
+      <div class="switch" role="group" aria-label="Project type">
+        <button type="button" data-mode="greenfield" aria-pressed="true">New project</button>
+        <button type="button" data-mode="brownfield" aria-pressed="false">Existing project</button>
+      </div>
+      <button type="button" class="replay" id="replay">Run a change through</button>
+    </div>
+    <div class="line-board">
+      <svg id="line" viewBox="0 0 1060 300" role="img" aria-label="Route diagram of the kit workflow"></svg>
+      <div class="readout" aria-live="polite">
+        <div>
+          <h3 id="r-title">Intake</h3>
+          <p id="r-text"></p>
+        </div>
+        <dl>
+          <dt>Agent</dt><dd id="r-agent"></dd>
+          <dt>Uses</dt><dd id="r-uses"></dd>
+          <dt>Signal</dt><dd id="r-gate"></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <section id="phase0">
+    <div class="wrap">
+      <h2>Setup runs once, in this order</h2>
+      <p class="lede">You run one command. Your agent reads .kit/KIT.md and does the rest, stopping to ask you only when the project and the kit disagree.</p>
+      <div class="phase">
+        <ol class="steps" role="tablist" aria-label="Setup steps" id="steps"></ol>
+        <div class="step-body" role="tabpanel" id="step-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <div class="wrap">
+      <h2>One skill, one owner</h2>
+      <p class="lede">Every skill is wired to exactly one agent, the way a signal box locks out conflicting routes. Skills sit outside the harness's skill folder, so none fire on their own, and each arrives only when its agent first starts work. Pick an agent to see what it may and may not touch.</p>
+      <div class="lock">
+        <div class="lock-board"><svg id="lock" viewBox="0 0 680 560" role="img" aria-label="Agents connected to the skills they own"></svg></div>
+        <div class="agent-card" id="agent-card" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="conflicts">
+    <div class="wrap">
+      <h2>When the repo already has opinions, you decide</h2>
+      <p class="lede">This is a real existing project with ESLint, Prettier and Husky. The kit found three clashes with its defaults. Nothing installs until each one has an answer.</p>
+      <div class="desk">
+        <div>
+          <div id="conflict-list"></div>
+          <button type="button" class="approve" id="approve" disabled>Approve and plan the install</button>
+        </div>
+        <pre class="term" id="desk-term" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="stages">
+    <div class="wrap">
+      <h2>The checks are commands, not opinions</h2>
+      <p class="lede">Agents, git hooks and CI all call the same entry point, <code>kit verify</code>. Each stage runs more, and catches problems earlier and cheaper than CI.</p>
+      <table class="matrix" id="matrix"></table>
+      <div class="legend">
+        <span><i class="dot run"></i> checked</span>
+        <span><i class="dot fix"></i> auto-fixed, then checked</span>
+        <span><i class="dot off"></i> not run at this stage</span>
+      </div>
+      <div class="stage-note" id="stage-note" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="languages">
+    <div class="wrap">
+      <h2>Same contract, any language</h2>
+      <p class="lede">Each language maps its own tools onto five slots. Agents never need to know which tool runs underneath. Pick a language to see its tools.</p>
+      <div class="langs">
+        <div class="bars">
+          <div class="seg-head"><div>Language</div><div><span>format</span><span>lint</span><span>types</span><span>test</span><span>audit</span></div></div>
+          <div id="bars"></div>
+          <div class="legend">
+            <span><i class="seg has" style="display:inline-block;width:22px;height:12px;vertical-align:middle"></i> preset ready</span>
+            <span><i class="seg manual" style="display:inline-block;width:22px;height:12px;vertical-align:middle"></i> needs a build-file change first</span>
+            <span><i class="seg" style="display:inline-block;width:22px;height:12px;vertical-align:middle"></i> not covered</span>
+          </div>
+        </div>
+        <div class="lang-detail" id="lang-detail" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>Try it on a repo</h2>
+    <p>Run this in the project root, then tell your agent to read .kit/KIT.md and run Phase 0.</p>
+    <code class="install">npx github:aahadaazar/agent-kit init</code>
+    <p style="margin-top:18px"><a href="https://github.com/aahadaazar/agent-kit">Source on GitHub</a></p>
+  </div>
+</footer>
+
+<script>
+const LANGS = [{"id":"typescript","name":"TypeScript / JavaScript","experimental":false,"markers":["package.json"],"steps":{"format":{"tool":"biome","manual":false,"optional":false},"lint":{"tool":"biome","manual":false,"optional":false},"typecheck":{"tool":"tsc","manual":false,"optional":false},"test":{"tool":"vitest","manual":false,"optional":false},"audit":{"tool":"npm / pnpm / yarn audit","manual":false,"optional":true}},"keepsTheirs":["eslint","oxlint","prettier","jest"]},{"id":"python","name":"Python","experimental":false,"markers":["pyproject.toml","requirements.txt","setup.py","setup.cfg","Pipfile"],"steps":{"format":{"tool":"ruff","manual":false,"optional":false},"lint":{"tool":"ruff","manual":false,"optional":false},"typecheck":{"tool":"pyright","manual":false,"optional":false},"test":{"tool":"pytest","manual":false,"optional":false},"audit":{"tool":"pip-audit","manual":false,"optional":true}},"keepsTheirs":["black","flake8","pylint","mypy","pyrefly","ty"]},{"id":"go","name":"Go","experimental":false,"markers":["go.mod"],"steps":{"format":{"tool":"gofmt","manual":false,"optional":false},"lint":{"tool":"golangci-lint","manual":false,"optional":false},"typecheck":{"tool":"go vet","manual":false,"optional":false},"test":{"tool":"go test","manual":false,"optional":false},"audit":{"tool":"govulncheck","manual":false,"optional":true}},"keepsTheirs":[]},{"id":"rust","name":"Rust","experimental":false,"markers":["Cargo.toml"],"steps":{"format":{"tool":"rustfmt","manual":false,"optional":false},"lint":{"tool":"clippy","manual":false,"optional":false},"typecheck":{"tool":"cargo check","manual":false,"optional":false},"test":{"tool":"cargo test","manual":false,"optional":false},"audit":{"tool":"cargo-audit","manual":false,"optional":true}},"keepsTheirs":[]},{"id":"java-maven","name":"Java / Kotlin (Maven)","experimental":true,"markers":["pom.xml"],"steps":{"format":{"tool":"spotless","manual":true,"optional":false},"typecheck":{"tool":"maven compile","manual":false,"optional":false},"test":{"tool":"maven test","manual":false,"optional":false}},"keepsTheirs":[]},{"id":"java-gradle","name":"Java / Kotlin (Gradle)","experimental":true,"markers":["settings.gradle","settings.gradle.kts","build.gradle","build.gradle.kts"],"steps":{"format":{"tool":"spotless","manual":true,"optional":false},"typecheck":{"tool":"gradle classes","manual":false,"optional":false},"test":{"tool":"gradle test","manual":false,"optional":false}},"keepsTheirs":[]},{"id":"ruby","name":"Ruby","experimental":true,"markers":["Gemfile"],"steps":{"format":{"tool":"rubocop (layout)","manual":false,"optional":false},"lint":{"tool":"rubocop","manual":false,"optional":false},"test":{"tool":"rspec / rake test","manual":false,"optional":false},"audit":{"tool":"bundler-audit","manual":false,"optional":true}},"keepsTheirs":[]},{"id":"php","name":"PHP","experimental":true,"markers":["composer.json"],"steps":{"format":{"tool":"php-cs-fixer","manual":false,"optional":false},"typecheck":{"tool":"phpstan","manual":false,"optional":false},"test":{"tool":"phpunit","manual":false,"optional":false},"audit":{"tool":"composer audit","manual":false,"optional":true}},"keepsTheirs":["pint","psalm"]},{"id":"dotnet","name":"C# / .NET","experimental":true,"markers":["*.sln","*.slnx","*.csproj","*.fsproj"],"steps":{"format":{"tool":"dotnet format","manual":false,"optional":false},"typecheck":{"tool":"dotnet build","manual":false,"optional":false},"test":{"tool":"dotnet test","manual":false,"optional":false},"audit":{"tool":"dotnet list package --vulnerable","manual":false,"optional":true}},"keepsTheirs":[]}];
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+/* ---------------- hero line ---------------- */
+const STATIONS = {
+  baseline: { x: 90, y: 70, name: 'Baseline', who: 'lead', agent: 'lead', uses: 'kit verify --stage ci', gate: 'Records which checks already fail, so old problems do not block new work.', text: 'Run every check once on the existing code and save the result.' },
+  audit: { x: 250, y: 70, name: 'Audit', who: 'architect, ui-auditor', agent: 'architect and ui-auditor', uses: 'architecture-audit, ui-audit', gate: 'Findings only. Auditors never edit code.', text: 'Look for architectural friction and UI problems, capped at the top 10 by impact.' },
+  triage: { x: 410, y: 70, name: 'Triage', who: 'lead + you', agent: 'lead', uses: 'TRIAGE.md', gate: 'You review every verdict: keep, fix, rewrite, or do not touch.', text: 'Every finding gets a verdict. Ideas you reject become ADRs so they are not suggested again.' },
+  intake: { x: 90, y: 200, name: 'Intake', who: 'product', agent: 'product', uses: 'interview, domain-language', gate: 'The ask is clear and open questions are answered.', text: 'The agent questions you about the request until every branch of the decision is settled.' },
+  prd: { x: 230, y: 200, name: 'Spec', who: 'product', agent: 'product', uses: 'scope-review, write-spec', gate: 'You approve the spec.', text: 'Challenge the scope, find the better version of the feature, then write it down.' },
+  design: { x: 370, y: 200, name: 'Design', who: 'architect, designer', agent: 'architect, and designer for UI', uses: 'module-design, visual-direction, design-review', gate: 'You accept the design.', text: 'Decide how the code is shaped and, for UI work, the visual direction, before anything is built. Skipped when there is nothing to decide.' },
+  plan: { x: 510, y: 200, name: 'Plan', who: 'architect', agent: 'architect', uses: 'write-tickets', gate: 'You approve the plan.', text: 'Slice the spec into independent, vertical tickets.' },
+  build: { x: 660, y: 200, name: 'Build', who: 'builder', agent: 'builder', uses: 'tdd, kit verify --stage edit', gate: 'kit verify --stage push exits 0.', text: 'Tests first, then code. Every file edit is checked the moment it is saved, and every commit runs through the git hook.', gates: ['edit', 'commit', 'push'] },
+  qa: { x: 820, y: 200, name: 'QA', who: 'qa, ui-auditor', agent: 'qa and ui-auditor', uses: 'kit verify --stage ci, browser-testing', gate: 'The ci stage is green and acceptance criteria pass. At most 2 CI rounds, then it comes back to you.', text: 'Run everything, then check the feature against the spec, in a real browser when it has a UI.', gates: ['ci'] },
+  release: { x: 970, y: 200, name: 'Release', who: 'lead + you', agent: 'lead', uses: 'release notes', gate: 'You approve.', text: 'Write down what shipped. The change is done.' },
+};
+const ROUTES = {
+  greenfield: ['intake', 'prd', 'design', 'plan', 'build', 'qa', 'release'],
+  brownfield: ['baseline', 'audit', 'triage', 'intake', 'prd', 'design', 'plan', 'build', 'qa', 'release'],
+};
+let mode = 'greenfield';
+let anim = null;
+const svg = document.getElementById('line');
+
+const LAYOUT = {
+  greenfield: { intake: [90, 200], prd: [230, 200], design: [370, 200], plan: [510, 200], build: [660, 200], qa: [820, 200], release: [970, 200] },
+  brownfield: { baseline: [70, 80], audit: [190, 80], triage: [310, 80], intake: [430, 200], prd: [530, 200], design: [630, 200], plan: [730, 200], build: [840, 200], qa: [940, 200], release: [1030, 200] },
+};
+function gatesFor() { const L = LAYOUT[mode]; return [['edit', L.build[0] - 44], ['commit', L.build[0]], ['push', L.build[0] + 44], ['ci', L.qa[0]]]; }
+
+function drawLine() {
+  svg.innerHTML = '';
+  const L = LAYOUT[mode];
+  const first = mode === 'brownfield' ? 380 : 40;
+  el('path', { d: `M ${first} 200 H 1050`, stroke: 'var(--ink)', 'stroke-width': 6, fill: 'none' }, svg);
+  if (mode === 'brownfield') {
+    el('path', { d: 'M 30 80 H 330 C 370 80, 360 200, 400 200', stroke: 'var(--ink)', 'stroke-width': 6, fill: 'none' }, svg);
+  } else {
+    el('path', { d: 'M 10 80 H 20 C 50 80, 40 200, 70 200', stroke: 'var(--rail)', 'stroke-width': 3, 'stroke-dasharray': '7 7', fill: 'none' }, svg);
+    el('text', { x: 10, y: 62, class: 'gate-label' }, svg).textContent = 'existing projects start on a siding: switch above';
+  }
+  for (const [g, x] of gatesFor()) {
+    el('line', { x1: x, y1: 236, x2: x, y2: 260, stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+    el('circle', { cx: x, cy: 268, r: 9, class: 'lamp', id: `lamp-${g}` }, svg);
+    el('text', { x, y: 294, 'text-anchor': 'middle', class: 'gate-label' }, svg).textContent = g;
+  }
+  for (const key of ROUTES[mode]) {
+    const s = STATIONS[key]; const [x, y] = L[key];
+    const g = el('g', { class: 'stn', id: `stn-${key}`, tabindex: 0, role: 'button', 'aria-label': `${s.name} stop` }, svg);
+    el('circle', { cx: x, cy: y, r: 14, class: 'ring' }, g);
+    el('text', { x, y: y - 26, 'text-anchor': 'middle' }, g).textContent = s.name;
+    el('text', { x, y: y + 36, 'text-anchor': 'middle', class: 'who' }, g).textContent = s.who;
+    g.addEventListener('click', () => select(key));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(key); } });
+  }
+  el('rect', { id: 'train', x: -60, y: 0, width: 34, height: 16, rx: 5, fill: 'var(--route)', stroke: 'var(--ink)', 'stroke-width': 2 }, svg);
+}
+
+function select(key) {
+  document.querySelectorAll('.stn').forEach((n) => n.classList.toggle('sel', n.id === `stn-${key}`));
+  const s = STATIONS[key];
+  document.getElementById('r-title').textContent = s.name;
+  document.getElementById('r-text').textContent = s.text;
+  document.getElementById('r-agent').textContent = s.agent;
+  document.getElementById('r-uses').textContent = s.uses;
+  document.getElementById('r-gate').textContent = s.gate;
+}
+
+function pathPoints() {
+  const L = LAYOUT[mode];
+  const pts = [];
+  for (const k of ROUTES[mode]) {
+    if (k === 'intake' && mode === 'brownfield') pts.push({ x: 350, y: 95 }, { x: 375, y: 180 }, { x: 400, y: 200 });
+    pts.push({ x: L[k][0], y: L[k][1], key: k });
+  }
+  return pts;
+}
+
+function runTrain() {
+  if (anim) cancelAnimationFrame(anim);
+  document.querySelectorAll('.stn').forEach((n) => n.classList.remove('passed'));
+  document.querySelectorAll('.lamp').forEach((n) => n.classList.remove('on'));
+  const train = document.getElementById('train');
+  const pts = pathPoints();
+  const gates = gatesFor();
+  if (reduced) {
+    const last = pts[pts.length - 1];
+    train.setAttribute('x', last.x - 17); train.setAttribute('y', last.y - 8);
+    pts.forEach((p) => p.key && document.getElementById(`stn-${p.key}`)?.classList.add('passed'));
+    document.querySelectorAll('.lamp').forEach((n) => n.classList.add('on'));
+    select('build');
+    return;
+  }
+  let i = 0, t = 0, pause = 30;
+  const speed = 4.2;
+  function step() {
+    if (i >= pts.length - 1) { select('release'); return; }
+    if (pause > 0) { pause--; anim = requestAnimationFrame(step); return; }
+    const a = pts[i], b = pts[i + 1];
+    t += speed / Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+    const x = a.x + (b.x - a.x) * Math.min(t, 1), y = a.y + (b.y - a.y) * Math.min(t, 1);
+    train.setAttribute('x', x - 17); train.setAttribute('y', y - 8);
+    for (const [g, gx] of gates) if (y > 190 && x >= gx) document.getElementById(`lamp-${g}`).classList.add('on');
+    if (t >= 1) {
+      t = 0; i++;
+      if (b.key) { document.getElementById(`stn-${b.key}`)?.classList.add('passed'); select(b.key); pause = 26; }
+    }
+    anim = requestAnimationFrame(step);
+  }
+  const first = pts[0];
+  train.setAttribute('x', first.x - 17); train.setAttribute('y', first.y - 8);
+  document.getElementById(`stn-${first.key}`)?.classList.add('passed'); select(first.key);
+  anim = requestAnimationFrame(step);
+}
+
+document.querySelectorAll('.switch button').forEach((b) => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  drawLine(); runTrain();
+}));
+document.getElementById('replay').addEventListener('click', runTrain);
+drawLine(); select('intake');
+setTimeout(runTrain, 500);
+
+/* ---------------- phase 0 ---------------- */
+const T = (cls, s) => `<span class="${cls}">${esc(s)}</span>`;
+const PHASE = [
+  { title: 'Initialize and detect', who: 'You run it once. The agent runs the rest.', text: 'Installs into the folder you run it in, never a parent, and refuses your home folder. Copies the CLI and the playbook into .kit/, finds every language root, the tools the repo already uses, your agent harness and whether the project has a UI. Then it drafts .kit/tools.json and writes one role file per agent that applies. No skills yet.',
+    term: [T('cmd', '$ npx github:aahadaazar/agent-kit init'), 'Kit root: /work/shop', 'Vendored kit 0.2.0 into .kit/cli', 'Wrote .kit/KIT.md', 'Wrote .kit/tools.json for: typescript', '', T('warn', "3 conflict(s) need the user's answer before approval:"), '  typescript.format: TypeScript / JavaScript (.) format. Theirs: prettier. Ours: biome.', '  typescript.lint: TypeScript / JavaScript (.) lint. Theirs: eslint. Ours: biome.', '  global.hooks: Git hooks manager. Theirs: husky. Ours: kit git hooks.', '', 'wrote .claude/agents/architect.md', 'wrote .claude/agents/builder.md', 'wrote .claude/agents/product.md', 'wrote .claude/agents/qa.md', '', T('dim', 'Next: ask your agent to "read .kit/KIT.md and run Phase 0".')] },
+  { title: 'Ask you about every conflict', who: 'lead agent asks, you answer', text: 'Tool clashes come from the CLI. The agent adds the rest: existing skills, rules in AGENTS.md or CLAUDE.md, a design system, which existing docs are the source of truth, where specs and tickets go, and which model each agent runs on. All questions arrive together, before any work. Your user-level settings are never touched.',
+    term: [T('cmd', '$ kit resolve typescript.format use-ours'), 'typescript.format: use-ours', T('cmd', '$ kit resolve typescript.lint keep-theirs'), 'typescript.lint: keep-theirs', T('cmd', '$ kit resolve global.hooks use-ours'), 'global.hooks: use-ours', T('cmd', '$ kit approve'), T('ok', 'Manifest approved. Next: `kit tools install`.')] },
+  { title: 'Install the tools', who: 'lead agent', text: 'Installs the tools, writes config files that are missing (never overwrites), writes two small git hooks, a CI workflow, and agent hooks that check every edit.',
+    term: [T('cmd', '$ kit tools install --dry-run'), '', '[typescript] .', '  [dry-run] (.) npm install', '  [dry-run] (.) npm install -D @biomejs/biome', '  [dry-run] write biome.json', '  [dry-run] write git hook pre-commit', '  [dry-run] write git hook pre-push', '  [dry-run] write .kit/agent-hooks/claude-code.json', '', T('warn', 'WARN KIT-W301: gitleaks is not installed.'), 'Dry run complete. Nothing was changed.'] },
+  { title: 'Wire up and record', who: 'lead agent', text: 'Adds one line to your existing AGENTS.md or CLAUDE.md, and writes .kit/state.md. Your docs stay where they are. From here, any fresh session can pick up from the files.',
+    term: [T('cmd', '$ kit doctor'), T('ok', 'OK    node 22.23.5'), T('ok', 'OK    git version 2.48.1'), T('ok', 'OK    project root ~/work/shop'), T('ok', 'OK    .kit/state.md (written by the lead agent in Phase 0)'), T('ok', 'OK    .kit/KIT.md'), T('ok', 'OK    manifest approved'), T('ok', 'OK    npm on PATH'), T('warn', 'WARN  KIT-W301 gitleaks on PATH (optional)'), T('ok', 'OK    kit git hooks installed')] },
+  { title: 'Skills arrive with the work', who: 'lead agent, before each hand-off', text: 'Before handing work to an agent, the lead installs that agent\'s skills and the skills they use into .kit/skills/. An agent that never works never gets its skills, and a project without a UI never gets the UI skills. Specs, designs and plans go into work/, one folder per feature, as each stage is reached.',
+    term: [T('cmd', '$ kit skills add product'), 'added .kit/skills/interview', 'added .kit/skills/domain-language', 'added .kit/skills/scope-review', 'added .kit/skills/write-spec', '', T('cmd', '$ kit skills list'), 'ui: off (setting "auto")', '- architect: architecture-audit, module-design, write-tickets; uses interview (installed), domain-language (installed)', '- builder: tdd; uses module-design', '- designer: not used (no UI)', '- product: interview (installed), domain-language (installed), scope-review (installed), write-spec (installed)', '- qa: no skills', '- ui-auditor: not used (no UI)'] },
+];
+const stepsEl = document.getElementById('steps');
+const bodyEl = document.getElementById('step-body');
+PHASE.forEach((p, i) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.role = 'tab'; b.textContent = p.title; b.id = `tab-${i}`;
+  b.addEventListener('click', () => showStep(i));
+  b.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (i + (e.key === 'ArrowDown' ? 1 : PHASE.length - 1)) % PHASE.length; showStep(n); document.getElementById(`tab-${n}`).focus(); }
+  });
+  li.appendChild(b); stepsEl.appendChild(li);
+});
+function showStep(i) {
+  document.querySelectorAll('#steps button').forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
+  const p = PHASE[i];
+  bodyEl.innerHTML = `<h3>${esc(p.title)}</h3><p class="who-runs">Who: ${esc(p.who)}</p><p>${esc(p.text)}</p><pre class="term">${p.term.join('\n')}</pre>`;
+}
+showStep(0);
+
+/* ---------------- interlocking ---------------- */
+const AGENTS = [
+  { id: 'lead', skills: [], role: 'Routes work, runs setup, installs each agent\'s skills before handing it work, enforces every gate, keeps state current.', cli: 'init, plan, resolve, approve, tools install, skills add, doctor, report', no: 'Write specs, designs, code or tests.' },
+  { id: 'product', skills: ['interview', 'domain-language', 'scope-review', 'write-spec'], role: 'Turns a raw ask into a clear, challenged spec.', cli: 'none', no: 'Design UI, pick architecture, write code.' },
+  { id: 'architect', skills: ['architecture-audit', 'module-design', 'write-tickets'], role: 'Owns codebase health, the engineering design, and how work is sliced.', cli: 'none', no: 'Implement refactors itself.' },
+  { id: 'designer', skills: ['visual-direction', 'design-review'], role: 'Owns visual and UX direction. Only in projects with a UI.', cli: 'none', no: 'Audit shipped UI or write production code.' },
+  { id: 'ui-auditor', skills: ['ui-audit'], role: 'Independent UI reviewer. Reports file:line findings only. Only in projects with a UI.', cli: 'none', no: 'Edit code or propose a redesign.' },
+  { id: 'builder', skills: ['tdd', 'react-performance'], role: 'Implements one ticket at a time, tests first. Gets react-performance only in React projects.', cli: 'verify --stage edit, verify --stage push', no: 'Change scope, skip tests, touch lint configs, mark its own work as passed.' },
+  { id: 'qa', skills: ['browser-testing'], role: 'Verifies behavior end to end, in a real browser when the project has a UI.', cli: 'verify --stage ci', no: 'Fix failing code. It sends failures back to builder.' },
+];
+const lock = document.getElementById('lock');
+const skills = AGENTS.flatMap((a) => a.skills);
+const ay = (i) => 40 + i * 76, sy = (i) => 26 + i * (510 / (skills.length - 1));
+const wires = [];
+AGENTS.forEach((a, i) => a.skills.forEach((s) => {
+  const j = skills.indexOf(s);
+  wires.push({ agent: a.id, skill: s, el: el('path', { d: `M 200 ${ay(i)} C 300 ${ay(i)}, 320 ${sy(j)}, 420 ${sy(j)}`, class: 'wire' }, lock) });
+}));
+skills.forEach((s, j) => {
+  const g = el('g', { class: 'skill-node', 'data-skill': s }, lock);
+  el('circle', { cx: 426, cy: sy(j), r: 5, fill: 'var(--ink)' }, g);
+  el('text', { x: 440, y: sy(j) + 4 }, g).textContent = s;
+});
+AGENTS.forEach((a, i) => {
+  const g = el('g', { class: 'agent-node', 'data-agent': a.id, tabindex: 0, role: 'button', 'aria-label': `${a.id} agent` }, lock);
+  el('rect', { x: 20, y: ay(i) - 20, width: 180, height: 40, rx: 20 }, g);
+  el('text', { x: 110, y: ay(i) + 6, 'text-anchor': 'middle' }, g).textContent = a.id;
+  g.addEventListener('click', () => pickAgent(a.id));
+  g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickAgent(a.id); } });
+});
+function pickAgent(id) {
+  const a = AGENTS.find((x) => x.id === id);
+  document.querySelectorAll('.agent-node').forEach((n) => n.classList.toggle('active', n.dataset.agent === id));
+  document.querySelectorAll('.skill-node').forEach((n) => n.classList.toggle('active', a.skills.includes(n.dataset.skill)));
+  wires.forEach((w) => w.el.classList.toggle('active', w.agent === id));
+  document.getElementById('agent-card').innerHTML = `<h3>${esc(a.id)}</h3><p>${esc(a.role)}</p><strong>Owns</strong><ul>${a.skills.length ? a.skills.map((s) => `<li><code>${esc(s)}</code></li>`).join('') : '<li>no skills</li>'}</ul><strong>CLI</strong><ul>${a.cli === 'none' ? '<li>none</li>' : a.cli.split(', ').map((c) => `<li><code style="white-space:nowrap">kit ${esc(c)}</code></li>`).join('')}</ul><strong class="no">Never</strong><p>${esc(a.no)}</p>`;
+}
+pickAgent('builder');
+
+/* ---------------- conflicts ---------------- */
+const CONFLICTS = [
+  { id: 'typescript.format', area: 'Formatter', theirs: 'prettier', ours: 'biome', why: 'Prettier config found (.prettierrc). The kit default is Biome.' },
+  { id: 'typescript.lint', area: 'Linter', theirs: 'eslint', ours: 'biome', why: 'ESLint config found (.eslintrc.json). The kit default is Biome.' },
+  { id: 'global.hooks', area: 'Git hooks', theirs: 'husky', ours: 'kit hooks', why: 'A .husky folder exists. The kit default is two small git hooks it writes itself, which call kit verify for any language.' },
+];
+const answers = {};
+const listEl = document.getElementById('conflict-list');
+CONFLICTS.forEach((c) => {
+  const d = document.createElement('div');
+  d.className = 'conflict';
+  d.innerHTML = `<h3>${esc(c.area)}</h3><p>${esc(c.why)}</p><div class="choice" role="group" aria-label="${esc(c.area)}"><button type="button" data-v="keep-theirs" aria-pressed="false">Keep ${esc(c.theirs)}</button><button type="button" data-v="use-ours" aria-pressed="false">Switch to ${esc(c.ours)}</button></div>`;
+  d.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    answers[c.id] = b.dataset.v;
+    d.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    renderDesk(false);
+  }));
+  listEl.appendChild(d);
+});
+function renderDesk(approved) {
+  const open = CONFLICTS.filter((c) => !answers[c.id]);
+  const lines = [];
+  for (const c of CONFLICTS) if (answers[c.id]) lines.push(T('cmd', `$ kit resolve ${c.id} ${answers[c.id]}`), `${c.id}: ${answers[c.id]}`);
+  if (!approved && Object.keys(answers).length) {
+    if (open.length) lines.push('', T('cmd', '$ kit approve'), T('bad', `KIT-E111: There are unresolved conflicts in .kit/tools.json (${open.map((c) => c.id).join(', ')})`));
+    else lines.push('', T('dim', '# all answered. Approve to see the install plan.'));
+  } else if (approved) {
+    lines.push(T('cmd', '$ kit approve'), T('ok', 'Manifest approved. Next: `kit tools install`.'), '', T('cmd', '$ kit tools install --dry-run'), '', '[typescript] .', '  [dry-run] (.) npm install');
+    const fmt = answers['typescript.format'] === 'use-ours', lint = answers['typescript.lint'] === 'use-ours';
+    if (fmt || lint) lines.push('  [dry-run] (.) npm install -D @biomejs/biome');
+    if (fmt) lines.push('  [dry-run] write biome.json');
+    if (answers['global.hooks'] === 'use-ours') lines.push('  [dry-run] write git hook pre-commit', '  [dry-run] write git hook pre-push');
+    else lines.push('', 'Keeping the existing git hooks manager. Add these to it:', '  pre-commit: node .kit/cli/bin/kit.js verify --stage commit --staged --restage', '  pre-push:   node .kit/cli/bin/kit.js verify --stage push');
+    lines.push('', 'Dry run complete. Nothing was changed.', '', T('dim', '# what each commit will run'), `format  ${fmt ? 'biome format' : 'prettier --check'}`, `lint    ${lint ? 'biome lint' : 'eslint'}`, 'test    npm test (your existing script)');
+  }
+  if (!Object.keys(answers).length) lines.push(T('dim', '# pick an answer for each clash'), '', T('cmd', '$ kit approve'), T('bad', 'KIT-E111: There are unresolved conflicts in .kit/tools.json'));
+  document.getElementById('desk-term').innerHTML = lines.join('\n');
+  document.getElementById('approve').disabled = open.length > 0 || approved;
+}
+document.getElementById('approve').addEventListener('click', () => renderDesk(true));
+renderDesk(false);
+
+/* ---------------- stage matrix ---------------- */
+const CHECKS = ['format', 'lint', 'typecheck', 'test', 'audit', 'secrets'];
+const STAGES = [
+  { id: 'edit', when: 'After every file the agent edits', by: 'Agent hook (Claude Code) or the builder running it by hand', scope: 'Only the edited file', cells: { format: 'fix', lint: 'fix' }, note: 'Fast feedback inside the same turn. A failure goes straight back to the agent as an error it must fix. The agent cannot quiet it by editing lint configs: the guard hook blocks that.' },
+  { id: 'commit', when: 'git commit', by: 'Git pre-commit hook written by the kit', scope: 'Staged files', cells: { format: 'fix', lint: 'fix', secrets: 'run' }, note: 'Fixed files are re-staged automatically, so what lands in the commit is already formatted.' },
+  { id: 'push', when: 'git push, and the builder gate', by: 'Git pre-push hook written by the kit', scope: 'Languages with changed files', cells: { typecheck: 'run', test: 'run' }, note: 'Slower checks run once per push, not per file. The builder is not done until this exits 0.' },
+  { id: 'ci', when: 'Pull request and main branch', by: 'GitHub Actions workflow', scope: 'Everything', cells: { format: 'run', lint: 'run', typecheck: 'run', test: 'run', audit: 'run', secrets: 'run' }, note: 'The QA gate. An agent gets at most 2 CI rounds per task, then it hands the task back to you with the failing output.' },
+];
+const matrix = document.getElementById('matrix');
+matrix.innerHTML = `<thead><tr><th scope="col">Stage</th>${CHECKS.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${STAGES.map((s) => `<tr data-stage="${s.id}" tabindex="0"><td><strong>${s.id}</strong><br><span class="who-runs">${esc(s.when)}</span></td>${CHECKS.map((c) => `<td><i class="dot ${s.cells[c] || 'off'}" title="${s.cells[c] === 'fix' ? 'auto-fixed, then checked' : s.cells[c] ? 'checked' : 'not run'}"></i></td>`).join('')}</tr>`).join('')}</tbody>`;
+function pickStage(id) {
+  const s = STAGES.find((x) => x.id === id);
+  matrix.querySelectorAll('tbody tr').forEach((r) => r.classList.toggle('sel', r.dataset.stage === id));
+  document.getElementById('stage-note').innerHTML = `<strong><code>kit verify --stage ${s.id}</code></strong><p style="margin:6px 0 0">Triggered by: ${esc(s.by)}. Checks: ${esc(s.scope)}.</p><p style="margin:6px 0 0">${esc(s.note)}</p>`;
+}
+matrix.querySelectorAll('tbody tr').forEach((r) => {
+  r.addEventListener('click', () => pickStage(r.dataset.stage));
+  r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickStage(r.dataset.stage); } });
+});
+pickStage('edit');
+
+/* ---------------- languages ---------------- */
+const SLOTS = ['format', 'lint', 'typecheck', 'test', 'audit'];
+const bars = document.getElementById('bars');
+LANGS.forEach((l) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'bar-row'; b.setAttribute('aria-pressed', 'false'); b.dataset.id = l.id;
+  b.innerHTML = `<span>${esc(l.name)}${l.experimental ? '<span class="tag">experimental</span>' : ''}</span><span class="segs">${SLOTS.map((k) => `<i class="seg ${l.steps[k] ? (l.steps[k].manual ? 'manual' : 'has') : ''}" title="${k}: ${l.steps[k] ? esc(l.steps[k].tool) : 'not covered'}"></i>`).join('')}</span>`;
+  b.addEventListener('click', () => pickLang(l.id));
+  bars.appendChild(b);
+});
+function pickLang(id) {
+  const l = LANGS.find((x) => x.id === id);
+  bars.querySelectorAll('.bar-row').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  document.getElementById('lang-detail').innerHTML = `<h3>${esc(l.name)}</h3><p class="who-runs">Detected by ${l.markers.map((m) => `<code>${esc(m)}</code>`).join(', ')}</p><table>${SLOTS.map((k) => `<tr><td>${k}</td><td>${l.steps[k] ? `${esc(l.steps[k].tool)}${l.steps[k].manual ? ' (add the plugin first)' : ''}${l.steps[k].optional ? ' (optional)' : ''}` : '<span class="who-runs">not covered yet</span>'}</td></tr>`).join('')}</table>${l.keepsTheirs.length ? `<p class="who-runs" style="margin-top:12px">Already using ${l.keepsTheirs.map(esc).join(', ')}? You can keep it.</p>` : ''}`;
+}
+pickLang('typescript');
+</script>
+</body>
+</html>

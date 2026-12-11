@@ -1,0 +1,44 @@
+{
+  "name": "agent-kit",
+  "version": "0.2.0",
+  "description": "Agent kit: lazily installed skills, specialized agents, gated workflow and a deterministic verify CLI for greenfield and brownfield projects.",
+  "bin": {
+    "kit": "bin/kit.js"
+  },
+  "files": [
+    "bin",
+    "presets",
+    "templates",
+    "agents",
+    "skills",
+    "docs/errors.md",
+    "KIT.md",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/cli.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aahadaazar/agent-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aahadaazar/agent-kit/issues/new"
+  },
+  "keywords": [
+    "agents",
+    "skills",
+    "claude-code",
+    "codex",
+    "lint",
+    "verify"
+  ],
+  "homepage": "https://aahadaazar.github.io/agent-kit/",
+  "kit": {
+    "install": "github:aahadaazar/agent-kit"
+  }
+}
