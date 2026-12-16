@@ -1,27 +1,25 @@
-# 0.4 · Reproducible npm and GitHub releases
+# 0.4 · npm and GitHub releases
 
-**Prerequisite** — [Safe installation](01-safe-installation.md) passes before publishing. Package preparation can start earlier.
+Developers should be able to run `npx @aahadaazar/agent-kit init` or install globally with `npm install -g @aahadaazar/agent-kit` and run `kit init`. Keep the existing GitHub install option.
 
-## 1. Prepare the artifact
+## One-time setup
 
-- [ ] Verify ownership and availability of the proposed npm scope and package name. Keep the `kit` binary. Review [package metadata](../../package.json), Node support, visibility and license.
-- [ ] Audit `kit.install`, CLI help, doctor messages, generated files, [contributor instructions](../../CONTRIBUTING.md) and README examples for GitHub-specific commands. Test both installation paths.
-- [ ] Run `npm pack --dry-run --json`, then create and inspect the real tarball. Assert required assets are present and exclude credentials, local configs, recovery data and development fixtures. Check that published documentation links work.
-- [ ] Install the tarball outside the checkout. Exercise version, preview, init, conflict resolution, approval, verification, doctor and removal. Test upgrades from the previous release.
+- [x] Confirm the signed-in npm user owns the personal scope and enable public access in [package.json](../../package.json).
+- [x] Run `npm pack` and inspect the tarball. Include the CLI, presets, templates, agents, skills and playbook. Exclude local files and credentials.
+- [x] Install the tarball in a clean directory. Check `kit --version`, `kit init --dry-run`, `kit init` and `kit uninstall`.
+- [x] Create one GitHub Actions workflow for version tags. Check that the tag matches `package.json`, run tests and security checks, validate the package, publish the tested tarball to npm, then create the GitHub release.
+- [ ] Connect npm Trusted Publishing to `release.yml` using the [maintainer instructions](../../CONTRIBUTING.md#releases).
+- [x] Update the [README](../../README.md) and [changelog](../../CHANGELOG.md) with verified installation and upgrade instructions.
 
-## 2. Automate releases
+## Each release
 
-- [ ] Extend [existing CI](../../.github/workflows/test.yml) with packed-package tests. Retain source tests and fixture coverage. Record the Node and OS combinations tested.
-- [ ] Define semantic versioning and compatibility rules for CLI flags, exit codes, project manifests and skill registries. Require matching package version, source tag and changelog.
-- [ ] Verify current npm trusted publishing and provenance requirements using the [roadmap references](../agent-kit-release-roadmap.md). Configure protected release permissions, reviewed action pins and short-lived publishing credentials.
-- [ ] On a release tag, run tests and security checks, inspect and test one tarball, then publish those exact bytes. Verify registry integrity and provenance. Smoke-test the exact published version before announcing the GitHub release.
+Complete the [safe installation release checks](01-safe-installation.md) before publishing. Commit the changelog, then choose the appropriate semantic version bump. For a patch release from a clean `main` branch, run
 
-## 3. Prove version consistency
+```bash
+npm version patch
+git push origin main --follow-tags
+```
 
-The package includes skills. The CLI copied into a project fetches missing skills from a matching Git tag by default. Test both paths independently.
+The tag starts the release workflow. Keep `package.json` as the version source because the project-local CLI fetches skills from the matching Git tag.
 
-- [ ] Verify the tag resolves to the release commit before publication. From a clean project use the vendored CLI to load one role and compare skill contents against the packed artifact.
-- [ ] Confirm a missing tag produces a useful error without silently using another version. Verify a failing check blocks verification and a corrected change passes.
-- [ ] Rehearse a failed publication and a failed post-publish smoke test. Stop announcements, document the last working pin and deprecate a bad published version when appropriate. Release fixes under a new version.
-
-**Exit** — Record the tag, commit, artifact integrity, provenance result, clean install logs and recovery instructions in release evidence. Update CHANGELOG.md and publish verified install and upgrade commands.
+**Done when** a clean project can initialize from the published npm version and load a skill from the corresponding GitHub release tag.

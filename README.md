@@ -23,14 +23,14 @@ Click through the workflow, the agents, the conflict questions and the language 
 
 ## Quick start
 
-The lifecycle commands below require a checkout containing these changes. Before the GitHub release, substitute `node /absolute/path/to/agent-kit/bin/kit.js` for `npx github:aahadaazar/agent-kit`. Older versions can write files even when passed `init --dry-run`.
-
-In the root of any project:
+Use Node.js 18 or newer and Git. Preview and install from your project root. Use version 0.4.0 or later for previews. Older versions can write files even when passed `init --dry-run`.
 
 ```bash
-npx github:aahadaazar/agent-kit init --dry-run
-npx github:aahadaazar/agent-kit init
+npx @aahadaazar/agent-kit init --dry-run
+npx @aahadaazar/agent-kit init
 ```
+
+For a global install, run `npm install -g @aahadaazar/agent-kit`, then `kit init`. The GitHub alternative is `npx github:aahadaazar/agent-kit init`.
 
 The preview lists proposed changes and conflicts without writing files. The kit installs into the folder you run it from, never a parent. Inside a bigger repository it asks first; pass `--root <path>` to choose. It refuses your home folder.
 
@@ -55,9 +55,9 @@ The CLI records paths and content hashes for files it creates in `.kit/install.j
 
 ## Upgrade and removal
 
-Run `npx github:aahadaazar/agent-kit init --upgrade` to update unchanged kit files while keeping local edits and preferences. An edited `.kit/KIT.md` stays in place.
+Preview an upgrade with `npx @aahadaazar/agent-kit@latest init --upgrade --dry-run`. Remove `--dry-run` to update unchanged kit files while keeping local edits and preferences. An edited `.kit/KIT.md` stays in place.
 
-Remove any kit hook commands you merged into shared settings or custom Git hooks before deleting the CLI. Preview removal with `node .kit/cli/bin/kit.js uninstall --dry-run`, then run `node .kit/cli/bin/kit.js uninstall`. You can also use `npx github:aahadaazar/agent-kit uninstall --dry-run` and `npx github:aahadaazar/agent-kit uninstall`. Removal deletes unchanged tracked additions and the exact marked instruction block; shared files and settings, separately installed tools, logs, state, and modified or untracked files remain for manual review.
+Remove any kit hook commands you merged into shared settings or custom Git hooks before deleting the CLI. Preview removal with `node .kit/cli/bin/kit.js uninstall --dry-run`, then run `node .kit/cli/bin/kit.js uninstall`. You can also use `npx @aahadaazar/agent-kit uninstall --dry-run` and `npx @aahadaazar/agent-kit uninstall`. Removal deletes unchanged tracked additions and the exact marked instruction block; shared files and settings, separately installed tools, logs, state, and modified or untracked files remain for manual review.
 
 ## Data and reporting
 

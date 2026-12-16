@@ -16,7 +16,7 @@ const cp = require('child_process');
 const PKG_ROOT = path.resolve(__dirname, '..');
 const PKG_JSON = readJson(path.join(PKG_ROOT, 'package.json')) || {};
 const KIT_VERSION = PKG_JSON.version || '0.0.0';
-const PACKAGE_NAME = (PKG_JSON.kit && PKG_JSON.kit.install) || PKG_JSON.name || 'github:aahadaazar/agent-kit';
+const PACKAGE_NAME = PKG_JSON.name || '@aahadaazar/agent-kit';
 const ISSUES_URL = (PKG_JSON.bugs && PKG_JSON.bugs.url) || 'https://github.com/your-org/kit/issues/new';
 const IS_WIN = process.platform === 'win32';
 

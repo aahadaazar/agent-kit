@@ -116,13 +116,20 @@ Every skill is written for the kit and lives in `skills/<name>/SKILL.md`. Do not
 
 ### Releases
 
-1. Update `CHANGELOG.md`.
-2. Bump `version` in `package.json` (semver). A change to the shape of `.kit/tools.json` is a major bump, and `kit init --upgrade` or `kit doctor` must say how to migrate.
-3. `npm test` must pass, and the CI matrix must be green.
-4. Tag the release `v<version>` and push the tag: `git tag v0.2.0 && git push origin v0.2.0`. **Required.** A project's vendored CLI fetches skills from the kit repository at the tag matching its version, so `kit skills add` fails with KIT-E203 in every project on an untagged version.
-5. `npm publish --access public`, if publishing to npm.
+Run `npm test` and `npm run test:package` from the repository root on Linux or macOS with Bash. The package check installs the tarball offline under a temporary prefix and removes the test project afterward.
 
-Projects pin the version they vendored in `.kit/cli/package.json`. `kit doctor` warns when the running and vendored versions differ. Never move or delete a released tag.
+**One-time setup** — Confirm npm publish access to `@aahadaazar/agent-kit` and complete the release review. Push the workflow to GitHub before configuring [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). If npm requires an existing package to expose settings, coordinate an authorized initial publication separately. Never reuse a published version.
+
+In the npm package settings, select GitHub Actions, owner `aahadaazar`, repository `agent-kit`, workflow `release.yml`, no environment, and allow direct publishing. Configure it close to release time because npm requires the first successful trusted publish within two days. The workflow uses a GitHub-hosted runner with Node 24 and its bundled npm. No npm token is needed.
+
+**Each release** — Commit the changelog with the intended version, then run the following from a clean `main` branch. Choose `patch`, `minor` or `major` as appropriate. A breaking change to `.kit/tools.json` requires a major bump and migration instructions.
+
+```bash
+npm version patch
+git push origin main --follow-tags
+```
+
+The [release workflow](.github/workflows/release.yml) runs the existing test and security jobs, checks the stable tag against `package.json`, tests and publishes the same tarball, then creates the GitHub release. Verify the published version in a fresh project with `npx @aahadaazar/agent-kit@<version> init` and `node .kit/cli/bin/kit.js skills add tdd`. The project CLI fetches skills from the matching Git tag. Never move or delete released tags.
 
 ### CI matrix
 

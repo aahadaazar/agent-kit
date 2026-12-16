@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- Install with `npx @aahadaazar/agent-kit init`. Keep the `kit` executable and GitHub install option.
+- Preview changes with `kit init --dry-run` and `kit uninstall --dry-run`. Uninstall removes unchanged tracked files and preserves local edits.
+- Keep existing Git hooks and custom hook directories. Setup prints instructions for manual integration.
+- Test the packed CLI before publishing from a matching version tag.
+
+### Upgrading
+
+Run `npx @aahadaazar/agent-kit@latest init --upgrade --dry-run`. Review conflicts, then repeat without `--dry-run`. Installations from 0.2.1 and earlier have no ownership record. Review skipped files manually and check the project copy with `node .kit/cli/bin/kit.js --version`.
+
 ## 0.2.1
 
 ### Fixed
