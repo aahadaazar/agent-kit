@@ -214,7 +214,7 @@ test('unknown command exits 1 with an error code', () => {
   assert.match(r.out, /KIT-E130/);
 });
 
-test('init writes .kit/KIT.md, never overwrites a different one, and --upgrade replaces it with a backup', () => {
+test('init writes .kit/KIT.md, never overwrites a different one, and --upgrade preserves edits', () => {
   const dir = repo('empty');
   kit(dir, ['init']);
   const md = path.join(dir, '.kit', 'KIT.md');
@@ -226,8 +226,8 @@ test('init writes .kit/KIT.md, never overwrites a different one, and --upgrade r
   assert.strictEqual(fs.readFileSync(md, 'utf8'), 'local edits');
   assert.ok(fs.existsSync(`${md}.new`));
   kit(dir, ['init', '--upgrade']);
-  assert.strictEqual(fs.readFileSync(`${md}.old`, 'utf8'), 'local edits');
-  assert.match(fs.readFileSync(md, 'utf8'), /^# KIT\.md/);
+  assert.strictEqual(fs.readFileSync(md, 'utf8'), 'local edits');
+  assert.match(fs.readFileSync(md + '.new', 'utf8'), /^# KIT\.md/);
 });
 
 // ---------- where the kit installs ----------
@@ -472,6 +472,26 @@ test('guard: the kit\'s own files, Claude settings, agent files and git hooks ar
   for (const f of ['.kit/skills.json', '.kit/state.md', 'work/02-prd/x/spec.md']) assert.strictEqual(kit(dir, ['guard'], input(f)).code, 0, `${f} must be allowed`);
 });
 
+test('git hooks: setup preserves existing hooks and custom hooksPath', () => {
+  const dir = repo('empty');
+  customManifest(dir, {});
+  const hook = path.join(dir, '.git', 'hooks', 'pre-commit');
+  fs.writeFileSync(hook, '#!/bin/sh\necho custom\n');
+  const result = kit(dir, ['setup']);
+  assert.strictEqual(result.code, 0);
+  assert.strictEqual(fs.readFileSync(hook, 'utf8'), '#!/bin/sh\necho custom\n');
+  assert.match(result.out, /Add verification manually/);
+  git(dir, 'config', 'core.hooksPath', 'custom-hooks');
+  const custom = path.join(dir, 'custom-hooks');
+  fs.mkdirSync(custom);
+  fs.writeFileSync(path.join(custom, 'pre-push'), 'custom hook\n');
+  const next = kit(dir, ['setup']);
+  assert.strictEqual(next.code, 0);
+  assert.strictEqual(git(dir, 'config', '--get', 'core.hooksPath').stdout.trim(), 'custom-hooks');
+  assert.strictEqual(fs.readFileSync(path.join(custom, 'pre-push'), 'utf8'), 'custom hook\n');
+  assert.match(next.out, /Add verification to your hooks manually/);
+});
+
 test('git hooks: setup writes them, a commit runs verify, fixed files are restaged, failures block', () => {
   const dir = repo('empty');
   kit(dir, ['init']);
@@ -521,4 +541,94 @@ test('docs/errors.md lists every error code in the CLI', () => {
   const codes = [...src.slice(src.indexOf('const CODES'), src.indexOf('};', src.indexOf('const CODES'))).matchAll(/([EW]\d{3}):/g)].map((m) => m[1]);
   assert.ok(codes.length > 10);
   for (const c of codes) assert.ok(docs.includes(`KIT-${c}`), `docs/errors.md is missing KIT-${c}`);
+});
+
+function snapshot(dir) {
+  const entries = {};
+  for (const file of fs.readdirSync(dir)) {
+    const p = path.join(dir, file);
+    const stat = fs.lstatSync(p);
+    entries[file] = stat.isDirectory() ? snapshot(p) : [stat.mode, stat.mtimeMs, fs.readFileSync(p)];
+  }
+  return entries;
+}
+
+test('init and uninstall previews are read-only, repeated init is stable, vendored removal is reversible', () => {
+  const dir = repo('ts-app');
+  const before = snapshot(dir);
+  const preview = kit(dir, ['init', '--dry-run']);
+  assert.strictEqual(preview.code, 0, preview.out);
+  assert.match(preview.out, /create .kit\/tools.json/);
+  assert.deepStrictEqual(snapshot(dir), before);
+  assert.strictEqual(kit(dir, ['init']).code, 0);
+  const installed = snapshot(dir);
+  assert.strictEqual(kit(dir, ['init']).code, 0);
+  assert.strictEqual(kit(dir, ['init', '--upgrade', '--dry-run']).code, 0);
+  assert.deepStrictEqual(snapshot(dir), installed);
+  const cli = path.join(dir, '.kit/cli/bin/kit.js');
+  const removal = kitAt(cli, dir, ['uninstall', '--dry-run']);
+  assert.strictEqual(removal.code, 0, removal.out);
+  assert.match(removal.out, /remove .kit\/tools.json/);
+  assert.deepStrictEqual(snapshot(dir), installed);
+  const result = kitAt(cli, dir, ['uninstall']);
+  assert.strictEqual(result.code, 0, result.out);
+  assert.deepStrictEqual(snapshot(dir), before);
+  assert.strictEqual(kit(dir, ['uninstall']).code, 0);
+});
+
+test('upgrade and uninstall preserve modified files, shared settings and unknown files', () => {
+  const dir = repo('empty');
+  const file = name => path.join(dir, name);
+  const block = '<!-- agent-kit:start -->\nThis project uses the kit. Read .kit/KIT.md and .kit/state.md before any work.\n<!-- agent-kit:end -->\n';
+  fs.writeFileSync(file('AGENTS.md'), 'original\n' + block + 'more\n');
+  fs.writeFileSync(file('CLAUDE.md'), block.replace('kit.', 'custom kit.'));
+  fs.mkdirSync(file('.claude'));
+  fs.writeFileSync(file('.claude/settings.json'), '{"custom":true}');
+  assert.strictEqual(kit(dir, ['init']).code, 0);
+  const role = file('.claude/agents/qa.md');
+  fs.appendFileSync(role, 'user addition');
+  fs.writeFileSync(file('.kit/cli/local.txt'), 'mine');
+  fs.appendFileSync(file('.kit/cli/bin/kit.js'), '\n// custom');
+  customManifest(dir, {});
+  assert.strictEqual(kit(dir, ['setup']).code, 0);
+  fs.appendFileSync(file('.git/hooks/pre-push'), '# user hook');
+  assert.strictEqual(kit(dir, ['init', '--upgrade']).code, 0);
+  const before = snapshot(dir);
+  assert.strictEqual(kit(dir, ['uninstall', '--dry-run']).code, 0);
+  assert.deepStrictEqual(snapshot(dir), before);
+  const r = kit(dir, ['uninstall']);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(fs.readFileSync(role, 'utf8'), /user addition$/);
+  assert.strictEqual(fs.readFileSync(file('.kit/cli/local.txt'), 'utf8'), 'mine');
+  assert.match(fs.readFileSync(file('.kit/cli/bin/kit.js'), 'utf8'), /custom$/);
+  assert.strictEqual(fs.readFileSync(file('AGENTS.md'), 'utf8'), 'original\nmore\n');
+  assert.strictEqual(fs.readFileSync(file('CLAUDE.md'), 'utf8'), block.replace('kit.', 'custom kit.'));
+  assert.strictEqual(fs.readFileSync(file('.claude/settings.json'), 'utf8'), '{"custom":true}');
+  assert.ok(!fs.existsSync(file('.git/hooks/pre-commit')));
+  assert.match(fs.readFileSync(file('.git/hooks/pre-push'), 'utf8'), /user hook$/);
+});
+
+test('uninstall leaves legacy projects and linked directories alone', () => {
+  const dir = repo('empty');
+  fs.mkdirSync(path.join(dir, '.kit'));
+  fs.writeFileSync(path.join(dir, '.kit/local'), 'legacy');
+  const old = snapshot(dir);
+  assert.strictEqual(kit(dir, ['uninstall']).code, 0);
+  assert.deepStrictEqual(snapshot(dir), old);
+  const other = tmp();
+  fs.symlinkSync(other, path.join(dir, '.kit/cli'), 'junction');
+  kit(dir, ['init']);
+  assert.deepStrictEqual(fs.readdirSync(other), []);
+  kit(dir, ['uninstall']);
+  assert.strictEqual(fs.readFileSync(path.join(dir, '.kit/local'), 'utf8'), 'legacy');
+});
+
+test('misspelled preview flags stop before writing or removing anything', () => {
+  const dir = repo('empty');
+  assert.notStrictEqual(kit(dir, ['init', '--dryrun']).code, 0);
+  assert.ok(!fs.existsSync(path.join(dir, '.kit')));
+  kit(dir, ['init']);
+  const before = snapshot(dir);
+  assert.notStrictEqual(kit(dir, ['uninstall', '--dry']).code, 0);
+  assert.deepStrictEqual(snapshot(dir), before);
 });

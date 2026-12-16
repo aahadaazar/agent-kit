@@ -17,7 +17,7 @@ This file is for the **lead**: the main agent, which runs Phase 0 and routes wor
 | `.kit/skills/<name>/` | a skill | the first time an agent that uses it starts work |
 | two hooks in `.claude/settings.json` | `guard` before edits, `verify` after edits | Phase 0, with the user's approval |
 | `pre-commit` and `pre-push` in `.git/hooks/` | `kit verify` | `kit tools install`, or `kit setup` in a fresh clone |
-| one line in `AGENTS.md` / `CLAUDE.md` | points agents here | Phase 0 |
+| marked block in `AGENTS.md` / `CLAUDE.md` | points agents here | Phase 0 |
 | `work/` | stage documents | when a feature reaches a stage |
 | `GLOSSARY.md`, `docs/adr/` | domain terms, decisions | when the first term or decision is recorded |
 
@@ -110,13 +110,19 @@ Then run `kit resolve` for each tool conflict, `kit resolve secrets off` if the 
 ### Step 3: Tools and hooks
 
 1. Show the user `kit status`. When they agree, run `kit approve`.
-2. Run `kit tools install`. It installs tools, writes missing config files (never overwriting one), writes the git hooks, writes the CI workflow if the repo uses GitHub, and writes `.kit/agent-hooks/claude-code.json`.
+2. Run `kit tools install`. It installs tools, writes missing config files, adds Git hooks where possible, writes the CI workflow if the repo uses GitHub, and writes `.kit/agent-hooks/claude-code.json`. Existing hooks and `core.hooksPath` are left alone; follow the printed instructions to integrate verification manually.
 3. Claude Code: show that file to the user, and with their approval merge it into `.claude/settings.json`. Other harnesses: the builder follows the edit rule in its role file.
 4. Run `kit doctor`. Every line must be OK or WARN.
 
 ### Step 4: Wire up and record
 
-1. Append one line to each of the project's instruction files: `This project uses the kit. Read .kit/KIT.md and .kit/state.md before any work.` If there is none, create `AGENTS.md` with that line, and for Claude Code a `CLAUDE.md` containing `@AGENTS.md`. Write nothing else into them.
+1. Append the following exact block once to `AGENTS.md` and, for Claude Code, `CLAUDE.md`. Create the files if needed. Preserve their other content.
+
+   ```markdown
+   <!-- agent-kit:start -->
+   This project uses the kit. Read .kit/KIT.md and .kit/state.md before any work.
+   <!-- agent-kit:end -->
+   ```
 2. Write `.kit/state.md` from the template below. List the project's existing docs under **Existing docs**.
 3. Create no `work/` folders and install no skills now. Both happen when a feature needs them.
 
@@ -208,7 +214,8 @@ Failures route back: a verify or QA failure goes to the builder (5). A P0/P1 UI 
 - `kit doctor` checks the environment, the manifest and the git hooks.
 - If a failure looks like a kit bug, run `kit report`. It writes a redacted report and prints a prefilled issue link. **Show the report to the user and ask before opening the link.**
 - `kit skills add` from the vendored CLI fetches skills from the kit's repository at the kit's version tag. Without network, run it later, or through the package: `npx github:aahadaazar/agent-kit skills add <agent>`.
-- **Upgrade:** `npx github:aahadaazar/agent-kit init --upgrade` (it also rewrites the role files). If `.kit/state.md` says the user declined the secrets scan and `kit status` does not show it as off, run `kit resolve secrets off` and `kit approve` next. Then run `kit skills update`, `kit tools install` and `kit doctor`. Doctor lists files an older version left behind. Show them to the user before deleting any.
+- **Upgrade:** `npx github:aahadaazar/agent-kit init --upgrade` updates unchanged owned files and preserves local edits, including edits to `.kit/KIT.md`, and recorded preferences. Review any files reported as conflicts. Run `kit doctor` after upgrading.
+- **Removal:** Preview with `node .kit/cli/bin/kit.js uninstall --dry-run`, then run `node .kit/cli/bin/kit.js uninstall`. Uninstall removes unchanged tracked additions and the exact instruction block above; it leaves shared files and settings, separately installed tools, logs, state, and modified or untracked files for manual review.
 
 ---
 

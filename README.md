@@ -23,19 +23,22 @@ Click through the workflow, the agents, the conflict questions and the language 
 
 ## Quick start
 
+The lifecycle commands below require a checkout containing these changes. Before the GitHub release, substitute `node /absolute/path/to/agent-kit/bin/kit.js` for `npx github:aahadaazar/agent-kit`. Older versions can write files even when passed `init --dry-run`.
+
 In the root of any project:
 
 ```bash
+npx github:aahadaazar/agent-kit init --dry-run
 npx github:aahadaazar/agent-kit init
 ```
 
-The kit installs into the folder you run it from, never a parent. Inside a bigger repository it asks first; pass `--root <path>` to choose. It refuses your home folder.
+The preview lists proposed changes and conflicts without writing files. The kit installs into the folder you run it from, never a parent. Inside a bigger repository it asks first; pass `--root <path>` to choose. It refuses your home folder.
 
 Then tell your agent:
 
 > Read .kit/KIT.md and run Phase 0.
 
-It asks you about every conflict in one go, installs the tools, and wires up the hooks. After that, every edit, commit, push and CI run goes through `kit verify`.
+Phase 0 reviews conflicts and can install tools and configure hooks. Existing Git hooks and `core.hooksPath` are preserved; follow the printed instructions to add verification manually when needed.
 
 ## What it adds to your project
 
@@ -45,10 +48,20 @@ It asks you about every conflict in one go, installs the tools, and wires up the
 | one role file per agent, in `.claude/agents/` (Claude Code) or `.kit/agents/` | `init` |
 | `.kit/skills/<name>/` | the first time an agent that uses the skill starts work |
 | `pre-commit` and `pre-push` in `.git/hooks/`, two hooks in `.claude/settings.json` | Phase 0, with your approval |
-| one line in `AGENTS.md` / `CLAUDE.md` | Phase 0 |
+| marked block in `AGENTS.md` / `CLAUDE.md` | Phase 0 |
 | `work/` for specs, designs and plans | when a feature reaches that stage |
 
-Your existing files stay where they are. Nothing is written outside the project.
+The CLI records paths and content hashes for files it creates in `.kit/install.json`. Keep this record for upgrades and removal. Older installations without a record require manual review. Initialization skips conflicting files. Later setup can install project dependencies or global tools; review its proposed changes before proceeding.
+
+## Upgrade and removal
+
+Run `npx github:aahadaazar/agent-kit init --upgrade` to update unchanged kit files while keeping local edits and preferences. An edited `.kit/KIT.md` stays in place.
+
+Remove any kit hook commands you merged into shared settings or custom Git hooks before deleting the CLI. Preview removal with `node .kit/cli/bin/kit.js uninstall --dry-run`, then run `node .kit/cli/bin/kit.js uninstall`. You can also use `npx github:aahadaazar/agent-kit uninstall --dry-run` and `npx github:aahadaazar/agent-kit uninstall`. Removal deletes unchanged tracked additions and the exact marked instruction block; shared files and settings, separately installed tools, logs, state, and modified or untracked files remain for manual review.
+
+## Data and reporting
+
+Detection reads project files and configuration to identify languages, tools, and hooks. The kit stores its manifest, state and logs in `.kit/`; skill installation may fetch files from the kit repository. Tool installation may contact package registries. Setup and verification run project commands with the current environment, including any exported credentials. Review the manifest and project scripts before running them. Your coding agent handles prompts and files under its own data policy. `kit report` writes a report locally and prints a prefilled issue link without sending it. Paths and the username are redacted, but review the report for sensitive information before sharing it. See [SECURITY.md](SECURITY.md) for security reporting.
 
 ## See it catch a bug
 

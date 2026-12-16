@@ -27,6 +27,7 @@ const CODES = {
   E101: '.kit/tools.json is not valid JSON',
   E104: '.kit/tools.json already exists. Use --force to regenerate it (recorded decisions are lost)',
   E105: 'Refusing to install the kit in the home folder or the filesystem root',
+  E107: 'Unsafe path or invalid installation data. Review the file before retrying',
   E106: 'This folder may not be the project root. Ask the user for the project root and rerun with --root <path>',
   E110: 'The tool manifest is not approved. Resolve conflicts, then run `kit approve`',
   E111: 'There are unresolved conflicts in .kit/tools.json',
@@ -44,7 +45,7 @@ const CODES = {
   E210: 'Blocked an edit to a protected file',
   W003: 'Not inside a git repository',
   W120: 'The vendored kit version differs from the running version',
-  W130: '.kit/KIT.md already exists and differs from this version. Wrote .kit/KIT.md.new instead',
+  W130: '.kit/KIT.md already exists and differs from this version. Review .kit/KIT.md.new before merging',
   W131: 'A file from an older kit version is still in the project',
   W140: 'A file already exists, so the kit left it alone',
   W301: 'Could not install a global tool automatically',
@@ -122,7 +123,7 @@ const MANIFEST = path.join(KIT_DIR, 'tools.json');
 
 function log(entry) {
   try {
-    if (!exists(KIT_DIR)) return;
+    if (dryRun || argv[0] === 'init' || argv[0] === 'uninstall' || !exists(KIT_DIR) || !safeFile(path.join(KIT_DIR, 'logs', 'kit.log'))) return;
     const dir = path.join(KIT_DIR, 'logs');
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, 'kit.log'), JSON.stringify({ ts: new Date().toISOString(), v: KIT_VERSION, ...entry }) + '\n');
@@ -572,24 +573,27 @@ function installGitHooks(m, warnings, dry) {
     warnings.push('KIT-W131: lefthook.yml was written by an older kit version and is no longer used. Delete it');
   }
   const hp = gitOut(['config', '--get', 'core.hooksPath']);
-  if (hp) {
-    if (!dry) gitOut(['config', '--unset', 'core.hooksPath']);
-    warnings.push(`core.hooksPath was "${hp}" (probably husky). Unset it so the kit's git hooks run.`);
+  if (hp !== null) {
+    warnings.push(`core.hooksPath is "${hp}"; left it unchanged. Add verification to your hooks manually: node .kit/cli/bin/kit.js verify --stage commit --staged --restage and node .kit/cli/bin/kit.js verify --stage push`);
+    return;
   }
   const dir = gitHooksDir();
+  if (!dir || dir !== path.join(ROOT, '.git', 'hooks')) {
+    warnings.push('Shared or external Git hooks directory. Add verification manually.');
+    return;
+  }
   const kitRel = toPosix(path.relative(top, ROOT));
   for (const [name, stage] of HOOKS) {
     const file = path.join(dir, name);
     const want = hookScript(stage, kitRel);
     const cur = readText(file);
     if (cur === want) continue;
-    if (dry) { console.log(`  [dry-run] write git hook ${name}`); continue; }
-    fs.mkdirSync(dir, { recursive: true });
-    if (cur !== null && !cur.includes(HOOK_MARK)) {
-      fs.copyFileSync(file, `${file}.kit-backup`);
-      warnings.push(`KIT-W140: a ${name} hook existed. Saved it as ${name}.kit-backup and replaced it`);
+    if (!safeFile(file) || exists(file)) {
+      warnings.push(`KIT-W140: ${name} hook already exists; left it unchanged. Add verification manually: node .kit/cli/bin/kit.js verify --stage ${stage}${stage === 'commit' ? ' --staged --restage' : ''}`);
+      continue;
     }
-    fs.writeFileSync(file, want);
+    if (dry) { console.log(`  [dry-run] write git hook ${name}`); continue; }
+    if (!managed(file, want)) continue;
     fs.chmodSync(file, 0o755);
     console.log(`  wrote git hook ${name}`);
   }
@@ -627,7 +631,7 @@ function workflowYml() {
 }
 
 function writeIfAbsent(file, content, warnings) {
-  if (exists(file)) { warnings.push(`KIT-W140: ${rel(ROOT, file)} exists, left unchanged`); return false; }
+  if (!safeFile(file) || exists(file)) { warnings.push(`KIT-W140: ${rel(ROOT, file)} exists, left unchanged`); return false; }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
   console.log(`  wrote ${rel(ROOT, file)}`);
@@ -695,15 +699,14 @@ function cmdToolsInstall() {
     // CI workflow
     if (exists(path.join(ROOT, '.github')) || opt('--ci-provider') === 'github') {
       const wf = path.join(ROOT, '.github', 'workflows', 'kit-verify.yml');
-      if (!dry) writeIfAbsent(wf, workflowYml(), warnings); else console.log('  [dry-run] write .github/workflows/kit-verify.yml');
+      managed(wf, workflowYml());
     }
 
     // agent hooks
     if ((m.harnesses || []).includes('claude-code')) {
       const dst = path.join(KIT_DIR, 'agent-hooks', 'claude-code.json');
       if (!dry) {
-        fs.mkdirSync(path.dirname(dst), { recursive: true });
-        fs.copyFileSync(path.join(PKG_ROOT, 'templates', 'claude-code-hooks.json'), dst);
+        managed(dst, fs.readFileSync(path.join(PKG_ROOT, 'templates', 'claude-code-hooks.json')));
         console.log('\nClaude Code hooks written to .kit/agent-hooks/claude-code.json.');
         console.log('The agent merges them into .claude/settings.json after the user approves.');
       } else console.log('  [dry-run] write .kit/agent-hooks/claude-code.json');
@@ -836,6 +839,7 @@ function positionals() {
 }
 
 function installSkills(names, force) {
+  if (names.some(n => !/^[a-z0-9][a-z0-9_-]*$/i.test(n))) throw new KitError('E121', 'invalid skill name');
   const todo = uniq(names).filter((n) => force || !exists(path.join(SKILLS_DIR, n, 'SKILL.md')));
   if (!todo.length) { console.log('Skills already installed.'); return []; }
   if (flag('--dry-run')) { todo.forEach((n) => console.log(`  [dry-run] add ${n}`)); return []; }
@@ -846,9 +850,7 @@ function installSkills(names, force) {
       const from = path.join(src.dir, n);
       if (!exists(path.join(from, 'SKILL.md'))) { failed.push(n); continue; }
       const to = path.join(SKILLS_DIR, n);
-      fs.rmSync(to, { recursive: true, force: true });
-      fs.cpSync(from, to, { recursive: true });
-      console.log(`added .kit/skills/${n}`);
+      copyManaged(from, to);
     }
   } finally { if (src.cleanup) src.cleanup(); }
   return failed;
@@ -941,9 +943,7 @@ function foreignRoleFiles(m) {
   return out;
 }
 
-function cmdAgentsInstall() {
-  const reg = loadRegistry();
-  const m = readJson(MANIFEST);
+function cmdAgentsInstall(reg = loadRegistry(), m = readJson(MANIFEST)) {
   const { rules, list } = loadTemplates();
   const { harnesses, targets } = roleTargets(m);
   const warnings = [];
@@ -953,7 +953,7 @@ function cmdAgentsInstall() {
       // A role that no longer applies: remove its generated files wherever they are.
       for (const dir of [path.join(ROOT, '.claude', 'agents'), path.join(KIT_DIR, 'agents')]) {
         const file = path.join(dir, `${t.role}.md`);
-        if ((readText(file) || '').includes(GEN_MARK)) { fs.rmSync(file); console.log(`removed ${rel(ROOT, file)} (no UI)`); }
+        if ((readText(file) || '').includes(GEN_MARK)) managed(file, null);
       }
       continue;
     }
@@ -968,14 +968,11 @@ function cmdAgentsInstall() {
       const content = front + body;
       if (cur === content) continue;
       if (cur !== null && !cur.includes(GEN_MARK)) { warnings.push(`KIT-W140: ${rel(ROOT, file)} exists and was not written by the kit, left unchanged. If it is a role file from kit 0.1, delete it and run \`kit agents install\` again`); continue; }
-      if (flag('--dry-run')) { console.log(`  [dry-run] write ${rel(ROOT, file)}`); continue; }
-      fs.mkdirSync(tg.dir, { recursive: true });
-      fs.writeFileSync(file, content);
-      console.log(`wrote ${rel(ROOT, file)}`);
+      managed(file, content);
     }
   }
   warnings.forEach((w) => console.log(`WARN ${w}`));
-  log({ cmd: 'agents install', harnesses, targets: targets.map((x) => rel(ROOT, x.dir)) });
+  if (argv[0] !== 'init') log({ cmd: 'agents install', harnesses, targets: targets.map((x) => rel(ROOT, x.dir)) });
   return 0;
 }
 
@@ -1132,7 +1129,7 @@ function globToRe(pattern) {
 // that install the guard itself, agent definitions and the git hooks.
 // .kit/skills.json and .kit/state.md stay editable: the lead records decisions there.
 const CORE_PROTECTED = [
-  '.kit/tools.json', '.kit/cli/**', '.kit/KIT.md', '.kit/skills/**', '.kit/agents/**',
+  '.kit/install.json', '.kit/tools.json', '.kit/cli/**', '.kit/KIT.md', '.kit/skills/**', '.kit/agents/**',
   '.claude/settings.json', '.claude/settings.local.json', '.claude/agents/**', '.git/hooks/**',
 ];
 
@@ -1309,7 +1306,7 @@ function confirmRoot() {
     console.log('Nothing was installed. Rerun from the project root, or pass --root <path>.');
     return false;
   }
-  if (interactive() && !flag('--yes') && !exists(KIT_DIR) && /^no?$/i.test(ask(`Install the kit into ${ROOT}? [Y/n] `))) {
+  if (!dryRun && interactive() && !flag('--yes') && !exists(KIT_DIR) && /^no?$/i.test(ask(`Install the kit into ${ROOT}? [Y/n] `))) {
     console.log('Nothing was installed.');
     return false;
   }
@@ -1318,70 +1315,187 @@ function confirmRoot() {
 
 const GITIGNORE = ['logs/', 'report.md', 'report.json', 'last-verify.json', 'detect.json', 'KIT.md.new', 'KIT.md.old'];
 
+// Record only files we create. A changed or unknown file belongs to the user.
+const RECORD = path.join(KIT_DIR, 'install.json');
+const dryRun = flag('--dry-run');
+const digest = data => require('crypto').createHash('sha256').update(data).digest('hex');
+const jsonText = value => JSON.stringify(value, null, 2) + '\n';
+let owned;
+let dirty = false;
+
+function safeFile(file) {
+  const name = rel(ROOT, file);
+  if (name === '.' || name === '..' || name.startsWith('../') || path.isAbsolute(name)) return false;
+  for (let p = file; p !== ROOT; p = path.dirname(p)) {
+    const stat = fs.lstatSync(p, { throwIfNoEntry: false });
+    if (stat && (stat.isSymbolicLink() || (p === file ? !stat.isFile() || stat.nlink > 1 : !stat.isDirectory()))) return false;
+  }
+  return true;
+}
+
+function records() {
+  if (owned) return owned;
+  if (!safeFile(RECORD)) throw new KitError('E107', rel(ROOT, RECORD));
+  const state = exists(RECORD) ? readJson(RECORD) : { files: {} };
+  if (!state || Object.keys(state).length !== 1 || !state.files || typeof state.files !== 'object' ||
+      Array.isArray(state.files) || !Object.values(state.files).every(hash => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash))) {
+    throw new KitError('E107', rel(ROOT, RECORD));
+  }
+  owned = state.files;
+  return owned;
+}
+
+function announce(action, name) {
+  console.log(`${dryRun ? '[dry-run] ' : ''}${action} ${name}`);
+}
+
+function managed(file, content, merge = false) {
+  const name = rel(ROOT, file);
+  const files = records();
+  if (!safeFile(file)) { announce('keep unsafe path', name); return false; }
+  const current = exists(file) ? fs.readFileSync(file) : null;
+  const ours = current && files[name] === digest(current);
+  if (current && content !== null && current.equals(Buffer.from(content))) return true;
+  if (current && !ours && !merge) { announce('keep modified or untracked', name); return false; }
+  if (!current && content === null) return true;
+  announce(content === null ? 'remove' : current ? 'update' : 'create', name);
+  if (!dryRun) {
+    if (content === null) fs.unlinkSync(file);
+    else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    }
+  }
+  // A merge into a customized file must never make it removable.
+  if (content === null || (current && !ours)) delete files[name];
+  else files[name] = digest(content);
+  dirty = true;
+  return true;
+}
+
+function copyManaged(src, dst) {
+  const stat = fs.lstatSync(src);
+  if (stat.isDirectory()) {
+    for (const entry of fs.readdirSync(src)) copyManaged(path.join(src, entry), path.join(dst, entry));
+  } else if (stat.isFile()) managed(dst, fs.readFileSync(src));
+}
+
+function cmdUninstall() {
+  if (ROOT === HOME || isFsRoot(ROOT)) throw new KitError('E105', ROOT);
+  const files = records();
+  if (!exists(RECORD)) {
+    console.log('No .kit/install.json. Nothing removed. Review legacy files manually.');
+    return 0;
+  }
+  for (const name of ['.claude/settings.json', '.claude/settings.local.json']) {
+    const file = path.join(ROOT, name);
+    if (safeFile(file) && (readText(file) || '').includes('.kit/cli/bin/kit.js')) {
+      announce('keep shared settings, manually remove kit hook references from', name);
+    }
+  }
+  // A project-local record is untrusted. Limit deletion to known destinations.
+  const allowed = [
+    /^\.kit\/(?:cli\/.+|skills\/[^/]+\/.+)$/,
+    /^\.kit\/(?:KIT\.md(?:\.new)?|\.gitignore|(?:tools|detect|skills)\.json|agent-hooks\/claude-code\.json)$/,
+    /^\.(?:kit|claude)\/agents\/[^/]+\.md$/,
+    /^\.git\/hooks\/pre-(?:push|commit)$/,
+    /^\.github\/workflows\/kit-verify\.yml$/,
+  ];
+  const dirs = new Set();
+  const tracked = new Set(Object.keys(files));
+  for (const name of tracked) {
+    const file = path.resolve(ROOT, name);
+    if (!allowed.some(pattern => pattern.test(name)) || rel(ROOT, file) !== name || !safeFile(file)) { announce('keep unsafe path', name); continue; }
+    if (!exists(file)) continue;
+    if (managed(file, null) && name.startsWith('.kit/')) {
+      for (let dir = path.dirname(file); dir !== KIT_DIR; dir = path.dirname(dir)) dirs.add(dir);
+    }
+  }
+  for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+    const file = path.join(ROOT, name);
+    if (!safeFile(file)) { announce('keep', name); continue; }
+    const text = readText(file);
+    if (!text || !text.includes('<!-- agent-kit:start -->')) continue;
+    const block = /^<!-- agent-kit:start -->\r?\nThis project uses the kit\. Read \.kit\/KIT\.md and \.kit\/state\.md before any work\.\r?\n<!-- agent-kit:end -->(?:\r?\n|$)/m;
+    if (!block.test(text) || text.split('<!-- agent-kit:start -->').length !== 2) { announce('keep modified block in', name); continue; }
+    announce('remove instruction block from', name);
+    if (!dryRun) fs.writeFileSync(file, text.replace(block, ''));
+  }
+  function listUntracked(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) listUntracked(file);
+      else if (file !== RECORD && !tracked.has(rel(ROOT, file))) announce('keep untracked', rel(ROOT, file));
+    }
+  }
+  listUntracked(KIT_DIR);
+  announce('remove', '.kit/install.json');
+  if (!dryRun) {
+    fs.unlinkSync(RECORD);
+    for (const dir of [...dirs, KIT_DIR].sort((a, b) => b.length - a.length)) {
+      if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+    }
+  }
+  console.log('Review remaining .kit files, shared settings, tool configs and external dependencies manually.');
+  return 0;
+}
+
 function cmdInit() {
   requirePresets();
   const upgrade = flag('--upgrade');
   if (!confirmRoot()) return 1;
+  records();
+  for (const file of [MANIFEST, path.join(KIT_DIR, 'skills.json')]) {
+    if (!safeFile(file) || (exists(file) && !readJson(file))) throw new KitError('E107', rel(ROOT, file));
+  }
   console.log(`Kit root: ${ROOT}`);
-  fs.mkdirSync(path.join(KIT_DIR, 'logs'), { recursive: true });
   const cliDir = path.join(KIT_DIR, 'cli');
   const vendoredPkg = readJson(path.join(cliDir, 'package.json'));
-  const isSelf = path.resolve(PKG_ROOT) === path.resolve(cliDir);
-  if (!isSelf && (!vendoredPkg || upgrade)) {
-    fs.rmSync(cliDir, { recursive: true, force: true });
-    fs.mkdirSync(cliDir, { recursive: true });
-    // Skills are not vendored: `kit skills add` brings them in when an agent needs them.
+  if (PKG_ROOT !== cliDir && (!vendoredPkg || upgrade)) {
     for (const item of ['bin', 'presets', 'templates', 'agents', 'package.json', 'docs/errors.md']) {
       const src = path.join(PKG_ROOT, item);
-      const dst = path.join(cliDir, item);
-      if (!exists(src)) continue;
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      fs.cpSync(src, dst, { recursive: true });
+      if (exists(src)) copyManaged(src, path.join(cliDir, item));
     }
-    console.log(`Vendored kit ${KIT_VERSION} into .kit/cli`);
   } else if (vendoredPkg && vendoredPkg.version !== KIT_VERSION) {
     console.log(`KIT-W120: ${CODES.W120} (${vendoredPkg.version} vs ${KIT_VERSION}). Use --upgrade to replace it.`);
   }
-  // The playbook lives in .kit/, not in the project root.
   const kitMd = readText(path.join(PKG_ROOT, 'KIT.md'));
-  if (kitMd) {
-    const dst = path.join(KIT_DIR, 'KIT.md');
-    const cur = readText(dst);
-    if (cur === null) { fs.writeFileSync(dst, kitMd); console.log('Wrote .kit/KIT.md'); }
-    else if (cur !== kitMd && upgrade) { fs.writeFileSync(`${dst}.old`, cur); fs.writeFileSync(dst, kitMd); console.log('Updated .kit/KIT.md. The previous version is .kit/KIT.md.old'); }
-    else if (cur !== kitMd) { fs.writeFileSync(`${dst}.new`, kitMd); console.log(`KIT-W130: ${CODES.W130}`); }
+  const dst = path.join(KIT_DIR, 'KIT.md');
+  if (kitMd && readText(dst) !== kitMd) {
+    if ((exists(dst) && !upgrade) || !managed(dst, kitMd)) {
+      managed(dst + '.new', kitMd);
+      console.log(`KIT-W130: ${CODES.W130}`);
+    }
   }
-  if ((readText(path.join(ROOT, 'KIT.md')) || '').startsWith('# KIT.md')) {
-    console.log(`KIT-W131: ${CODES.W131}: KIT.md in the project root. The playbook is now .kit/KIT.md; delete the root copy when ready.`);
-  }
-  // The skill registry: written once, then owned by the project (enabled, ui, models).
+  if ((readText(path.join(ROOT, 'KIT.md')) || '').startsWith('# KIT.md')) console.log(`KIT-W131: ${CODES.W131}`);
   const regFile = path.join(KIT_DIR, 'skills.json');
   const preset = readJson(path.join(presetsDir(), 'skills.json'));
-  const reg = readJson(regFile);
-  if (!reg) writeJson(regFile, preset);
-  else if (upgrade || !(reg.version >= 2)) { writeJson(regFile, migrateRegistry(reg, preset)); console.log('Updated .kit/skills.json. Your enabled, ui and models settings are kept.'); }
-  // Add the lines this version needs; keep any the project added.
-  const gi = path.join(KIT_DIR, '.gitignore');
-  const giCur = readText(gi) || '';
-  const giHave = new Set(giCur.split(/\r?\n/).map((s) => s.trim()));
-  const giMissing = GITIGNORE.filter((x) => !giHave.has(x));
-  if (giMissing.length) {
-    fs.writeFileSync(gi, `${giCur}${giCur && !giCur.endsWith('\n') ? '\n' : ''}${giMissing.join('\n')}\n`);
-    if (giCur) console.log(`Updated .kit/.gitignore (added ${giMissing.join(', ')})`);
+  let reg = readJson(regFile);
+  if (!reg || !(reg.version >= 2) || (upgrade && owned['.kit/skills.json'] === digest(fs.readFileSync(regFile)))) {
+    reg = reg ? migrateRegistry(reg, preset) : preset;
+    managed(regFile, jsonText(reg), true);
   }
-  log({ cmd: 'init', upgrade });
-  const m = exists(MANIFEST) ? readJson(MANIFEST) : null;
-  if (!exists(MANIFEST)) cmdPlan();
-  else if (upgrade && m) {
-    const changes = migrateManifest(m);
-    saveManifest(m);
-    console.log(changes.length
-      ? `Updated .kit/tools.json: ${changes.join('; ')}. Languages, decisions and approval are kept.`
-      : '.kit/tools.json already exists. Kept it.');
-  } else console.log('.kit/tools.json already exists. Kept it.');
-  cmdAgentsInstall();
-  console.log('\nNo skills are installed yet: each agent gets its skills the first time it works (`kit skills add <agent>`).');
-  console.log('Next: ask your agent to "read .kit/KIT.md and run Phase 0".');
+  const gi = path.join(KIT_DIR, '.gitignore');
+  const old = readText(gi) || '';
+  const missing = GITIGNORE.filter(x => !old.split(/\r?\n/).includes(x));
+  if (missing.length) managed(gi, old + (old && !old.endsWith('\n') ? '\n' : '') + missing.join('\n') + '\n', true);
+  let m;
+  if (!exists(MANIFEST)) {
+    const det = detect(ROOT);
+    m = plan(det);
+    managed(path.join(KIT_DIR, 'detect.json'), jsonText(det));
+    managed(MANIFEST, jsonText(m));
+    printConflicts(m);
+  } else {
+    m = loadManifest();
+    if (upgrade) {
+      const changes = migrateManifest(m);
+      managed(MANIFEST, jsonText(m), true);
+      changes.forEach(change => console.log(change));
+    }
+  }
+  cmdAgentsInstall(reg, m);
+  console.log('Tools and hooks are separate. Next: ask your agent to "read .kit/KIT.md and run Phase 0".');
   return 0;
 }
 
@@ -1391,7 +1505,8 @@ function help() {
   console.log(`kit ${KIT_VERSION}
 
 Setup (run from the project root through the package, for example: npx ${PACKAGE_NAME} init)
-  init [--root <path>] [--yes] [--upgrade]
+  uninstall [--dry-run]         Remove unchanged kit files and marked instructions
+  init [--root <path>] [--yes] [--upgrade] [--dry-run]
                                 Install the kit into the project: .kit/ with the CLI, KIT.md, the skill
                                 registry, a draft .kit/tools.json and the agent role files. No skills yet
   detect [--json] [--harness id]  Show languages, UI, existing tools, harnesses, hooks
@@ -1423,8 +1538,19 @@ function main() {
   const major = Number(process.versions.node.split('.')[0]);
   if (major < 18) { console.error(`KIT-E001: ${CODES.E001}`); return 1; }
   const [cmd, sub] = argv;
+  if (cmd === 'init' || cmd === 'uninstall') {
+    // A misspelled preview flag must never fall through to a real installation or removal.
+    for (let i = 1; i < argv.length; i++) {
+      const arg = argv[i];
+      if (arg === '--dry-run' || arg === '--yes' || (cmd === 'init' && arg === '--upgrade')) continue;
+      if (arg === '--root' || (cmd === 'init' && arg === '--harness')) {
+        if (argv[i + 1] && !argv[i + 1].startsWith('-')) { i++; continue; }
+      }
+      throw new KitError('E130', arg);
+    }
+  }
   const table = {
-    init: cmdInit, detect: cmdDetect, plan: cmdPlan, resolve: cmdResolve, approve: cmdApprove,
+    uninstall: cmdUninstall, init: cmdInit, detect: cmdDetect, plan: cmdPlan, resolve: cmdResolve, approve: cmdApprove,
     status: cmdStatus, setup: cmdSetup, verify: cmdVerify, guard: cmdGuard, doctor: cmdDoctor, report: cmdReport,
     help, '--help': help, '-h': help,
     version: () => { console.log(KIT_VERSION); return 0; }, '--version': () => { console.log(KIT_VERSION); return 0; },
@@ -1443,6 +1569,10 @@ function main() {
 
 try {
   process.exitCode = main();
+  if (dirty && argv[0] !== 'uninstall') {
+    announce(exists(RECORD) ? 'update' : 'create', '.kit/install.json');
+    if (!dryRun) writeJson(RECORD, { files: owned });
+  }
 } catch (e) {
   if (e instanceof KitError) {
     console.error(e.message);
