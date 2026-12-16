@@ -7,8 +7,10 @@
 - [x] Pin setup to the published CLI 0.4.0. Inspect existing installations, preview changes and require approval before applying them.
 - [x] Test local discovery, repeated installation, project preview, initialization, same-version upgrade and independent removal in a temporary Codex project.
 - [x] Test the CLI upgrade against v0.2.1. The preview left files untouched. Applying the upgrade kept the edited playbook and reported skipped CLI files. The installed version remained 0.2.1.
-- [ ] Verify with a live agent that declining setup leaves the project untouched and that a skipped upgrade is reported as incomplete.
-- [ ] After pushing, run the public checks below in a disposable project. Verify the Skills.sh listing and review status separately before linking to them.
+- [x] In independent agent tests, declining setup left the project unchanged. After approval in the legacy fixture, the agent reported the incomplete upgrade and preserved the edited playbook.
+- [x] Verify public discovery, install and removal in a disposable project. The [Skills.sh listing](https://www.skills.sh/aahadaazar/agent-kit/agent-kit) is live.
+
+On 2026-12-16 the initial listing showed a [Gen Agent Trust Hub pass](https://www.skills.sh/aahadaazar/agent-kit/agent-kit/security/agent-trust-hub) and [Snyk warnings](https://www.skills.sh/aahadaazar/agent-kit/agent-kit/security/snyk) for third-party output and project modifications. The bootstrap now explicitly treats output as untrusted and limits approval to the previewed project changes. Recheck the live audits before announcing a change in review status.
 
 ## Discovery checks
 

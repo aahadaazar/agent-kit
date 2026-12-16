@@ -42,7 +42,7 @@ Phase 0 reviews conflicts and can install tools and configure hooks. Existing Gi
 
 ### Optional setup through Skills.sh
 
-To add the setup skill to Codex, run this in the target project.
+To add the [Agent Kit setup skill](https://www.skills.sh/aahadaazar/agent-kit/agent-kit) to Codex, run this in the target project.
 
 ```bash
 npx skills@1.11.0 add aahadaazar/agent-kit --skill agent-kit --agent codex
