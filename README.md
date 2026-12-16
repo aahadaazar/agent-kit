@@ -40,6 +40,18 @@ Then tell your agent:
 
 Phase 0 reviews conflicts and can install tools and configure hooks. Existing Git hooks and `core.hooksPath` are preserved; follow the printed instructions to add verification manually when needed.
 
+### Optional setup through Skills.sh
+
+To add the setup skill to Codex, run this in the target project.
+
+```bash
+npx skills@1.11.0 add aahadaazar/agent-kit --skill agent-kit --agent codex
+```
+
+Ask Codex to “Use agent-kit to preview setup in this project.” The skill uses the published 0.4.0 CLI and asks before applying changes. Installing the skill alone leaves `.kit/` untouched.
+
+Remove the setup skill with `npx skills@1.11.0 remove agent-kit --agent codex`. Project removal is separate. See the [Skills.sh plan](https://github.com/aahadaazar/agent-kit/blob/main/docs/plans/03-skills-sh.md) for public discovery checks.
+
 ## What it adds to your project
 
 | Path | When |

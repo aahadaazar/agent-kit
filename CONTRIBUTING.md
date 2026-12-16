@@ -98,7 +98,7 @@ A command without `{files}` always runs on the whole language root (type checker
 
 ### Writing a skill
 
-Every skill is written for the kit and lives in `skills/<name>/SKILL.md`. Do not copy third-party skills in: their licenses would have to travel into every project, and projects should not carry traces of where a skill came from.
+The public setup skill lives in `skills/agent-kit/SKILL.md` outside the role registry. Keep its CLI pin on a published version. Every role skill lives in `skills/<name>/SKILL.md` and sets `metadata.internal: true` as nested YAML so normal Skills CLI discovery skips it. Do not copy third-party skills in: their licenses would have to travel into every project, and projects should not carry traces of where a skill came from.
 
 - Frontmatter: `name` (the folder name) and `description` (what it does and when to use it).
 - Name a skill by its job, in plain words.

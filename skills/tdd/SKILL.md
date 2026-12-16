@@ -1,6 +1,8 @@
 ---
 name: tdd
 description: Build behaviour test-first in small red, green, refactor steps, testing through public interfaces. Use for every ticket that changes code, and to reproduce bugs before fixing them.
+metadata:
+  internal: true
 ---
 
 # Test-driven development

@@ -1,6 +1,8 @@
 ---
 name: interview
 description: Question the user about a request until every decision it depends on is settled, one question at a time with a recommended answer. Use at intake, before a spec, or whenever an ask is vague.
+metadata:
+  internal: true
 ---
 
 # Interview

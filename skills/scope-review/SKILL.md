@@ -1,6 +1,8 @@
 ---
 name: scope-review
 description: Challenge a clarified ask before it becomes a spec - is the problem real, what already exists, and which size of the idea is worth building. Use after intake and before writing the spec.
+metadata:
+  internal: true
 ---
 
 # Scope review

@@ -1,6 +1,8 @@
 ---
 name: write-spec
 description: Write a feature's spec from the clarified ask and the agreed scope - the problem, the behaviour and acceptance criteria a tester can check. Use at the spec stage, after intake and scope review.
+metadata:
+  internal: true
 ---
 
 # Write spec

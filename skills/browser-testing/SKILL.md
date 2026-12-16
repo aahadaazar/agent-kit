@@ -1,6 +1,8 @@
 ---
 name: browser-testing
 description: Check a web app's flows in a real browser - start the app, drive it the way a user would, check each acceptance criterion, and keep evidence of failures. Use at QA for features with UI.
+metadata:
+  internal: true
 ---
 
 # Browser testing

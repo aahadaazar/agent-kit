@@ -1,6 +1,8 @@
 ---
 name: ui-audit
 description: Audit shipped UI code for accessibility, usability, state handling and visual consistency, reporting path:line findings ranked P0 to P3. Report only. Use for brownfield UI audits and the UI review after a feature is built.
+metadata:
+  internal: true
 ---
 
 # UI audit

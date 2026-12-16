@@ -1,6 +1,8 @@
 ---
 name: design-review
 description: Review a feature's UI plan before it is built - score it on ten dimensions, rank the gaps, and agree the fixes with the user. Use at the design gate, after the visual direction is written.
+metadata:
+  internal: true
 ---
 
 # Design review

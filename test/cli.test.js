@@ -632,3 +632,22 @@ test('misspelled preview flags stop before writing or removing anything', () => 
   assert.notStrictEqual(kit(dir, ['uninstall', '--dry']).code, 0);
   assert.deepStrictEqual(snapshot(dir), before);
 });
+
+test('only the setup skill is public and it stays outside the role registry', () => {
+  const root = path.join(__dirname, '..');
+  const dir = path.join(root, 'skills');
+  const registry = JSON.parse(fs.readFileSync(path.join(root, 'presets', 'skills.json'), 'utf8'));
+  const internal = registry.skills.map(s => s.name);
+  assert.ok(!internal.includes('agent-kit'));
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), [...internal, 'agent-kit'].sort());
+  for (const name of ['agent-kit', ...internal]) {
+    const text = fs.readFileSync(path.join(dir, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+    const header = text.split('\n---\n')[0];
+    if (name === 'agent-kit') {
+      assert.match(header, /^---\nname: agent-kit\ndescription: .+/);
+      assert.doesNotMatch(header, /internal:/);
+    } else {
+      assert.match(header, /^metadata:\n  internal: true$/m, name);
+    }
+  }
+});

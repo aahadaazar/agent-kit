@@ -1,6 +1,8 @@
 ---
 name: react-performance
 description: Performance rules for React and Next.js code, in order of impact - no request waterfalls, small bundles, cheap server work, fewer re-renders. Use when writing or reviewing React or Next.js code.
+metadata:
+  internal: true
 ---
 
 # React performance

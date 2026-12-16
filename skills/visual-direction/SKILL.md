@@ -1,6 +1,8 @@
 ---
 name: visual-direction
 description: Set a deliberate visual and interaction direction for new UI - the users and their context, the feel, type, colour, layout, components and motion - written down before anything is built. Use at the design stage for features with UI.
+metadata:
+  internal: true
 ---
 
 # Visual direction

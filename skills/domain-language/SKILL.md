@@ -1,6 +1,8 @@
 ---
 name: domain-language
 description: Keep the project's shared vocabulary and its record of decisions in GLOSSARY.md and docs/adr/. Use when a request brings new domain terms, when a term is used two ways, or when a decision should not be argued again.
+metadata:
+  internal: true
 ---
 
 # Domain language

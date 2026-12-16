@@ -1,6 +1,8 @@
 ---
 name: write-tickets
 description: Slice an approved spec and its design into small tickets, each delivering a working, tested slice, in build order. Use at the plan stage.
+metadata:
+  internal: true
 ---
 
 # Write tickets

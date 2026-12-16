@@ -1,6 +1,8 @@
 ---
 name: architecture-audit
 description: Audit an existing codebase for structure that makes change slow or risky - tangled modules, shallow layers, missing test seams - and rank the findings. Report only, no code changes. Use for brownfield audits and before major releases.
+metadata:
+  internal: true
 ---
 
 # Architecture audit

@@ -1,6 +1,8 @@
 ---
 name: module-design
 description: Design module boundaries and interfaces so code stays easy to change and to test - deep modules, small interfaces, dependencies that point one way. Use for a feature's engineering design, and as the vocabulary for architecture audits and test seams.
+metadata:
+  internal: true
 ---
 
 # Module design
