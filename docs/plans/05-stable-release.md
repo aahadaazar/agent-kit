@@ -15,7 +15,7 @@
 |---|---|
 | License, attribution, private reporting, privacy disclosures, clean security checks and reversible setup | [Installation review](01-safe-installation.md) |
 | Matching tag and package, integrity, provenance, clean installation and recovery rehearsal | [Distribution workflow](02-distribution.md) |
-| Reproducible demo, pilot results, issue templates and working documentation | [Adoption review](03-adoption.md) |
+| Reproducible demo, setup and removal results, issue templates and working documentation | [Readiness review](03-adoption.md) |
 | Verified support matrix and no duplicate activation for shipped integrations | [Integration tests](04-integrations.md) |
 
 - [ ] Review the [original acceptance checklist](../agent-kit-release-roadmap.md). Record evidence for each item and identify deferred channels in the release notes.

@@ -1,12 +1,15 @@
 # agent-kit
 
-**Drop it into any repo and your coding agents follow the same line: clear stages, one owner per skill, and real commands deciding what passes.** Works with Claude Code, Codex, Cursor, Gemini CLI and OpenCode, for new projects and existing (even vibe-coded) ones.
+**Your project. Your standards.** Agent Kit keeps a playbook in your repo so you can start each chat with the change you want. Your coding agent follows the plan you approve, and project commands check the work.
+
+Start a new project or bring an existing codebase. Works with Claude Code, Codex, Cursor, Gemini CLI and OpenCode.
 
 [![tests](https://github.com/aahadaazar/agent-kit/actions/workflows/test.yml/badge.svg)](https://github.com/aahadaazar/agent-kit/actions/workflows/test.yml)
+[![npm version](https://img.shields.io/npm/v/%40aahadaazar%2Fagent-kit)](https://www.npmjs.com/package/@aahadaazar/agent-kit)
 ![node](https://img.shields.io/badge/node-%E2%89%A518-2f5d8c)
 ![dependencies](https://img.shields.io/badge/dependencies-0-2e8b57)
 
-### [Open the interactive guide](https://aahadaazar.github.io/agent-kit/)
+### [Quick start](#quick-start) · [Interactive guide](https://aahadaazar.github.io/agent-kit/) · [Case study](#built-with-agent-kit)
 
 Click through the workflow, the agents, the conflict questions and the language presets. (If the link is not live yet, use the [preview link](https://htmlpreview.github.io/?https://github.com/aahadaazar/agent-kit/blob/main/docs/index.html).)
 
@@ -20,6 +23,12 @@ Click through the workflow, the agents, the conflict questions and the language 
 - **Skills on demand**: a registry says which agent owns which skill. Nothing is installed up front: an agent's skills, and the skills they use, are copied into `.kit/skills/` the first time that agent starts work. UI skills only arrive in projects with a UI.
 - **A CLI with no dependencies**: detects every language in the repo, installs the right tools, and runs every check through one command, `kit verify`. Agents, git hooks and CI all call it.
 - **Presets for 9 language setups**: each maps its own tools onto the same five slots (format, lint, typecheck, test, audit), so agents never need to know which tool runs underneath.
+
+## Built with Agent Kit
+
+[Who made this order late?](https://case-files.aahadaazar.workers.dev/order-late/) is a computer vision prototype I built with Agent Kit in two days of hands-on work on a small AI token budget. It tracks when a bag is ready, when the rider arrives and when the bag leaves the counter.
+
+I set one rule before building out the simulation. The pipeline had to get one pickup right before I created six more scenarios. It reached the right verdict in all seven simulations and passed eight of nine checks. When the camera's view was blocked, it still recorded one arrival too late. Testing on real pickup footage is the next step.
 
 ## Quick start
 
@@ -39,6 +48,12 @@ Then tell your agent:
 > Read .kit/KIT.md and run Phase 0.
 
 Phase 0 reviews conflicts and can install tools and configure hooks. Existing Git hooks and `core.hooksPath` are preserved; follow the printed instructions to add verification manually when needed.
+
+After setup, try a request like this in a storefront project.
+
+> Let shoppers sign up for a back-in-stock alert. Reuse our mailer, leave checkout alone and show me the plan before you edit anything. Check that clicking twice only creates one signup.
+
+The playbook tells your agent to ask for approval and have a separate QA role review the change. You can rerun the project's configured checks yourself with `node .kit/cli/bin/kit.js verify --stage ci`. To check duplicate signups automatically, include a test for that behavior in the project's test suite.
 
 ### Optional setup through Skills.sh
 
@@ -66,6 +81,8 @@ Remove the setup skill with `npx skills@1.11.0 remove agent-kit --agent codex`. 
 The CLI records paths and content hashes for files it creates in `.kit/install.json`. Keep this record for upgrades and removal. Older installations without a record require manual review. Initialization skips conflicting files. Later setup can install project dependencies or global tools; review its proposed changes before proceeding.
 
 ## Upgrade and removal
+
+**Biome 2 projects.** If Biome reports a nested configuration, check for `.kit/cli/templates/biome.json`. Version 0.4.0 bundled its template under that name. Existing project configs are preserved. If your checks scan kit files, add `"!!.kit"` at the end of the root config's `files.includes` list. If there is no list, use `"includes": ["**", "!!.kit"]` under `files`.
 
 Preview an upgrade with `npx @aahadaazar/agent-kit@latest init --upgrade --dry-run`. Remove `--dry-run` to update unchanged kit files while keeping local edits and preferences. An edited `.kit/KIT.md` stays in place.
 

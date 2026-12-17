@@ -22,4 +22,4 @@ npx skills@1.11.0 remove agent-kit --agent codex
 
 For local testing replace `aahadaazar/agent-kit` with the absolute checkout path. Default discovery and `--full-depth` both returned one skill locally. Opting into internal skills returned 14. The [Skills CLI metadata flag](https://github.com/vercel-labs/skills/blob/main/docs/creating-skills.md) controls discovery only. All source files are public.
 
-**Done when** the public install exposes only the bootstrap by default, project changes require approval, and removal of either component leaves the other intact. Then run the [adoption pilot](03-adoption.md).
+**Done when** the public install exposes only the bootstrap by default, project changes require approval, and removal of either component leaves the other intact. Then review [product readiness](03-adoption.md).

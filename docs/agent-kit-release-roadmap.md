@@ -115,10 +115,10 @@ Installing the bootstrap skill is not the same as initializing the harness in a 
 - [ ] Update the existing interactive guide and GitHub repository topics. Add accurate npm/version/license/CI badges where available.
 - [ ] Create a short demo (60–90 seconds) showing a real workflow: agent proposes a change, verification detects a failure, agent corrects it, and the gate passes. Clearly distinguish deterministic checks from instruction-only constraints.
 - [ ] Prepare one practical example repository or reproducible walkthrough for a common stack (e.g. Next.js + Python).
-- [ ] Recruit a small group of early testers; ask them to report install friction, conflicts, gate behavior and perceived value.
+- [ ] Complete the [product readiness review](plans/03-adoption.md) before preparing [outreach](plans/03-linkedin-launch.md). Invite informal reviews.
 - [ ] Publish a Show HN post, relevant Reddit posts (respect community rules), LinkedIn announcement and a developer tutorial. Lead with the problem solved rather than the number of skills.
 - [ ] Set up GitHub issue templates for bug reports, feature requests and compatibility issues; route sensitive vulnerabilities through `SECURITY.md`.
-- [ ] Track public indicators such as npm downloads, GitHub stars, issues, successful tester installations and repeat usage feedback. Avoid adding undisclosed telemetry.
+- [ ] Track public indicators such as npm downloads, GitHub stars, issues, and voluntary setup feedback. Avoid adding undisclosed telemetry.
 - [ ] Prioritize fixes based on installation failures, security issues and recurring feedback before expanding features.
 
 **Exit criteria:** Public documentation is reproducible, demo and launch posts are live, feedback channels are open, and known launch blockers are resolved.

@@ -1,33 +1,28 @@
-# 0.5.1 · Launch and adoption
+# 0.5.1 · Product readiness and launch
 
-Follows [Skills.sh integration](03-skills-sh.md). The pilot can also use the direct npm install.
+After [Skills.sh integration](03-skills-sh.md), check that someone can follow the README in a new or existing project, understand what the agent will do and remove the kit safely. Prepare [outreach](03-linkedin-launch.md) after this review.
 
-**Question** — Will developers use the same verification workflow again after their first successful task?
+## Product readiness
 
-## 1. Test demand before building plugins
+- [x] Select V04, “New chat. Same speech?” at 1.25× (33.6 seconds). Keep the technical walkthrough separate.
+- [x] Align the README with “Your project. Your standards.” Show the first request after Phase 0, the choices users approve and the difference between agent instructions and checks enforced by commands.
+- [ ] Add the npm downloads badge once the public endpoint returns a count. The version badge is live in the README draft.
+- [x] Fix the Biome template collision in the local CLI. Test a fresh install and an upgrade, including a project with its own Biome config.
+- [ ] Rehearse the published quick start in disposable new and existing repos. Verify the preview, installation, conflict handling, Phase 0, failing and passing checks, and removal. Confirm existing hooks and configuration survive. Record the version, agent, stack and manual steps.
+- [ ] Review the [Skills.sh warnings](03-skills-sh.md), verify the current audit and document remaining limitations. Check the [private reporting path](../../SECURITY.md).
+- [ ] Confirm licensing with the maintainer before making license claims. Check package metadata, release notes and README for consistency.
+- [ ] Run the CLI and package tests. Confirm the npm package and GitHub release match the version used in the walkthrough. Record unresolved issues and recovery steps.
 
-- [ ] Compare Agent Kit with three actively maintained alternatives using the same existing-project scenario. Include a manual setup with repository instructions, hooks and CI as a baseline. Record dated sources, supported agents, setup steps, conflict handling, checks enforced and removal behavior.
-- [ ] Ask prospective testers about the last agent change that caused rework, their current checks and how they discover new tools. Identify which problems a plugin could address.
-- [ ] Prepare a reproducible walkthrough in a disposable existing project. Include a tool conflict, a failing check, a fix, successful verification and removal. Label each step that relies on agent instructions.
+### Biome reproduction
 
-## 2. Run a small pilot
+On 2026-12-17, Biome 2.6.11 reported a nested root when running `biome format .` with both a project `biome.json` and the bundled `.kit/cli/templates/biome.json`. In a disposable copy, changing only the bundled filename to `biome.json.template` cleared the collision. The deprecation warning for the recommended rule setting remained.
 
-Invite ten independent developers after the installation and packaging checks pass. Include both new and existing projects. Use consent-based feedback and record counts without collecting repository contents.
+The local fix renames the bundled file, migrates saved formatter choices and excludes `.kit` in newly generated configs. The packed CLI passed format, lint and test checks with Biome 2.6.11 on a fresh install and upgrades from npm 0.4.0 with no prior config, an existing JSON config and an existing JSONC config. The existing configs already excluded `.kit` and stayed byte-for-byte unchanged. See [upgrade guidance](../../README.md#upgrade-and-removal) for projects that still scan kit files. The fix is pending publication.
 
-| Proposed measure | How to count | Initial target |
-|---|---|---|
-| Activation | Developers who initialize and reach an approved setup without maintainer intervention | 8 of 10 |
-| First useful result | Developers who finish a real change with verification passing | 5 of 10 |
-| Repeat use | Developers who report a second task at least seven days later | 3 of 10 |
-| Project damage | Reports of lost configuration or broken existing hooks | 0 |
+## After readiness
 
-Record install channel, agent, OS, time to first verification, assistance needed and reasons for stopping. Count missing follow-ups separately. These thresholds guide a small pilot and do not estimate market demand.
+Prepare LinkedIn, WhatsApp and direct messages for informal reviews. Use reported setup problems to prioritize fixes. Pause promotion if anyone reports project damage. Consider wider distribution separately.
 
-## 3. Decide where to invest
+## Deferred standards review
 
-- [ ] Pause expansion for project damage. Prioritize installation fixes for low activation. Investigate workflow friction when setup succeeds but repeat use is low.
-- [ ] Build a native integration when multiple testers identify the same host-specific problem and a plugin can resolve it. Otherwise continue with the CLI.
-- [ ] Prepare a 60–90 second demo, README quick start, architecture diagram, interactive guide updates, issue templates, accurate badges and repository topics. Include uninstall and private reporting instructions.
-- [ ] After the pilot, prepare a tutorial and channel-specific launch posts for Show HN, relevant Reddit communities and LinkedIn. Schedule publication around the verified release. Track downloads, stars and issues separately from reported repeat use.
-
-**Exit** — Attach the comparison, pilot counts, anonymized failure themes and a proceed, revise or defer decision for each channel.
+Revisit GSD, BMAD and Superpowers later using the same existing-project task and a manual setup as a baseline. Compare context use, setup, coordination, verification, recovery, intervention and removal. This work does not gate the launch.

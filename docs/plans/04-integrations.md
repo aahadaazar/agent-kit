@@ -1,6 +1,6 @@
 # 0.6 · Native integrations
 
-**Entry decision** — Use [pilot feedback](03-adoption.md) to pick the first host. Record the problem, expected improvement and baseline steps for direct CLI installation. Evaluate Codex and Claude Code independently.
+**Entry decision** — Use documented setup issues and developer feedback to pick the first host. Record the problem, expected improvement and baseline steps for direct CLI installation. Evaluate Codex and Claude Code independently.
 
 ## Shared implementation
 
@@ -21,6 +21,6 @@
 - [ ] Start from a clean host profile. Test discovery, install, activation, declined setup, approved setup, update and removal in a fresh and an existing repository.
 - [ ] Repeat with a CLI installation already present, then with both hosts using one repository. Compare files, selected roles and hook counts before and after.
 - [ ] Confirm the same failing fixture blocks the same configured gate through the CLI and host. Correct it and verify success. Record any instruction-only behavior.
-- [ ] Compare setup steps and observed friction against the pilot baseline. Document compatibility and limitations. Investigate directory submission only after the self-hosted path passes.
+- [ ] Compare setup steps and observed friction against direct CLI installation. Document compatibility and limitations. Investigate directory submission only after the self-hosted path passes.
 
 **Exit** — Publish evidence per supported host. Defer channels that add no measurable benefit or produce conflicting behavior. Keep standalone CLI releases independent of marketplace approval.
