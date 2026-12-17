@@ -419,6 +419,14 @@ function plan(det) {
 function migrateManifest(m) {
   const global = loadGlobalPreset();
   const changes = [];
+  // A pending formatter choice can restore its saved step after the upgrade.
+  const formats = (m.languages || []).map(l => l.steps?.format);
+  for (const c of m.conflicts || []) formats.push(c.ours);
+  for (const step of formats) {
+    if (step?.tool === 'biome' && step.config?.template === 'biome.json') {
+      step.config.template = 'biome.json.template';
+    }
+  }
   const h = m.global && m.global.hooks;
   if (h && h.mode === 'ours' && h.tool !== global.hooks.tool) {
     m.global.hooks = { tool: global.hooks.tool, mode: 'ours' };
@@ -668,6 +676,10 @@ function cmdToolsInstall() {
         }
       }
       if (!ci && s.config && s.config.template) {
+        if (s.tool === 'biome' && s.config.path === 'biome.json' && exists(path.join(dir, 'biome.jsonc'))) {
+          warnings.push(`KIT-W140: ${rel(ROOT, path.join(dir, 'biome.jsonc'))} exists, left unchanged`);
+          continue;
+        }
         const tpl = readText(path.join(PKG_ROOT, 'templates', s.config.template));
         if (tpl === null) throw new KitError('E120', s.config.template);
         if (!dry) writeIfAbsent(path.join(dir, s.config.path), tpl, warnings);
@@ -1455,6 +1467,10 @@ function cmdInit() {
     for (const item of ['bin', 'presets', 'templates', 'agents', 'package.json', 'docs/errors.md']) {
       const src = path.join(PKG_ROOT, item);
       if (exists(src)) copyManaged(src, path.join(cliDir, item));
+    }
+    // Biome treats even an unused template named biome.json as a nested root.
+    if (upgrade && !managed(path.join(cliDir, 'templates', 'biome.json'), null)) {
+      console.log('Review .kit/cli/templates/biome.json manually. Biome may detect it as a nested configuration.');
     }
   } else if (vendoredPkg && vendoredPkg.version !== KIT_VERSION) {
     console.log(`KIT-W120: ${CODES.W120} (${vendoredPkg.version} vs ${KIT_VERSION}). Use --upgrade to replace it.`);

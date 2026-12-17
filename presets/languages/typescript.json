@@ -24,7 +24,7 @@
       "install": "{pm_add_dev} @biomejs/biome",
       "config": {
         "path": "biome.json",
-        "template": "biome.json"
+        "template": "biome.json.template"
       }
     },
     "lint": {

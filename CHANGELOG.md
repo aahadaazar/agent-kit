@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Prevent Biome from treating the bundled template as a second project configuration. New Biome configs exclude `.kit`. Setup preserves existing `biome.json` and `biome.jsonc` files.
+- Upgrades remove the old template only if its recorded hash still matches. Review any retained `.kit/cli/templates/biome.json` before moving it out of Biome's search path.
+
 ## 0.4.0
 
 - Install with `npx @aahadaazar/agent-kit init`. Keep the `kit` executable and GitHub install option.

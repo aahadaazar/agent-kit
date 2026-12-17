@@ -76,6 +76,83 @@ test('init: vendors the CLI and drafts a manifest', () => {
   assert.strictEqual(kit(dir, ['plan']).code, 1, 'plan refuses to overwrite without --force');
 });
 
+test('Biome setup keeps the template out of config discovery and respects existing JSON and JSONC', () => {
+  for (const existing of [null, 'biome.json', 'biome.jsonc']) {
+    const dir = repo('ts-app');
+    const config = path.join(dir, 'biome.json');
+    if (existing) fs.writeFileSync(path.join(dir, existing), '{"formatter":{"enabled":false}}');
+    assert.strictEqual(kit(dir, ['init']).code, 0);
+    assert.ok(!fs.existsSync(path.join(dir, '.kit/cli/templates/biome.json')));
+    const m = manifest(dir);
+    // Exercise real template installation offline without running package managers.
+    const lang = m.languages[0];
+    lang.setup = '';
+    lang.steps = { format: lang.steps.format };
+    delete lang.steps.format.install;
+    m.global.secrets = null;
+    m.approved = true;
+    fs.writeFileSync(path.join(dir, '.kit/tools.json'), JSON.stringify(m));
+    const result = kitAt(path.join(dir, '.kit/cli/bin/kit.js'), dir, ['tools', 'install']);
+    assert.strictEqual(result.code, 0, result.out);
+    if (existing) {
+      assert.strictEqual(fs.readFileSync(path.join(dir, existing), 'utf8'), '{"formatter":{"enabled":false}}');
+      if (existing === 'biome.jsonc') assert.ok(!fs.existsSync(config));
+    } else {
+      assert.deepStrictEqual(JSON.parse(fs.readFileSync(config)).files.includes, ['**', '!!.kit']);
+    }
+  }
+});
+
+test('upgrade migrates an approved Biome formatter without resetting its options', () => {
+  const dir = repo('ts-app');
+  assert.strictEqual(kit(dir, ['init']).code, 0);
+  const m = manifest(dir);
+  m.approved = true;
+  const format = m.languages[0].steps.format;
+  format.config.template = 'biome.json';
+  format.check = 'npx biome format --verbose {files}';
+  fs.writeFileSync(path.join(dir, '.kit/tools.json'), JSON.stringify(m));
+  assert.strictEqual(kit(dir, ['init', '--upgrade']).code, 0);
+  format.config.template = 'biome.json.template';
+  assert.deepStrictEqual(manifest(dir), m);
+});
+
+test('upgrade retires only owned Biome templates and migrates pending formatter choices', () => {
+  for (const state of ['owned', 'modified', 'untracked']) {
+    const dir = repo('brownfield-eslint-husky');
+    assert.strictEqual(kit(dir, ['init']).code, 0);
+    const file = name => path.join(dir, '.kit', name);
+    const old = 'cli/templates/biome.json';
+    const record = JSON.parse(fs.readFileSync(file('install.json')));
+    const files = record.files;
+    fs.renameSync(file(old + '.template'), file(old));
+    if (state !== 'untracked') files['.kit/' + old] = files['.kit/' + old + '.template'];
+    delete files['.kit/' + old + '.template'];
+    fs.writeFileSync(file('install.json'), JSON.stringify(record));
+    if (state === 'modified') fs.writeFileSync(file(old), '{}');
+    const original = fs.readFileSync(file(old));
+    const m = manifest(dir);
+    m.conflicts.find(c => c.id === 'typescript.format').ours.config.template = 'biome.json';
+    fs.writeFileSync(file('tools.json'), JSON.stringify(m));
+    const before = snapshot(dir);
+    const preview = kit(dir, ['init', '--upgrade', '--dry-run']);
+    assert.strictEqual(preview.code, 0, preview.out);
+    assert.deepStrictEqual(snapshot(dir), before);
+    const result = kit(dir, ['init', '--upgrade']);
+    assert.strictEqual(result.code, 0, result.out);
+    if (state === 'owned') {
+      assert.match(preview.out, /remove .kit\/cli\/templates\/biome\.json\b/);
+      assert.ok(!fs.existsSync(file(old)));
+      assert.ok(!Object.hasOwn(JSON.parse(fs.readFileSync(file('install.json'))).files, '.kit/' + old));
+    } else {
+      assert.deepStrictEqual(fs.readFileSync(file(old)), original);
+      assert.match(result.out, /nested configuration/);
+    }
+    assert.strictEqual(kit(dir, ['resolve', 'typescript.format', 'use-ours']).code, 0);
+    assert.strictEqual(manifest(dir).languages[0].steps.format.config.template, 'biome.json.template');
+  }
+});
+
 test('brownfield: existing tools become conflicts that block approval', () => {
   const dir = repo('brownfield-eslint-husky');
   kit(dir, ['init']);
