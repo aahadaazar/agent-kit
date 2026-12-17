@@ -1,0 +1,37 @@
+name: macOS compatibility
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    # Reuse a single hosted runner so each Node version avoids a separate queue.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: git config --global user.email ci@example.com && git config --global user.name ci
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 18
+      - name: Test on Node 18
+        run: npm test
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        id: node20
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 20
+      - name: Test on Node 20
+        if: ${{ !cancelled() && steps.node20.outcome == 'success' }}
+        run: npm test
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        id: node22
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+      - name: Test on Node 22
+        if: ${{ !cancelled() && steps.node22.outcome == 'success' }}
+        run: npm test

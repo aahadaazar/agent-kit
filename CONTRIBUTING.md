@@ -133,7 +133,9 @@ The [release workflow](.github/workflows/release.yml) runs the existing test and
 
 ### CI matrix
 
-`.github/workflows/test.yml` runs the test suite on Ubuntu, macOS and Windows with Node 18, 20 and 22. The smoke job runs `init` on every fixture.
+The [automatic checks](.github/workflows/test.yml) run the test suite on Ubuntu and Windows with Node 18, 20 and 22. The smoke job runs `init` on every fixture. Releases use the same checks.
+
+For macOS coverage, choose **Actions → macOS compatibility → Run workflow** and select the branch to test. The [manual workflow](.github/workflows/macos.yml) runs all three Node versions sequentially on one hosted Mac. Runner availability does not block pull requests or releases.
 
 ### Knowing what goes wrong for users
 
