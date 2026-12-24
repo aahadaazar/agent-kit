@@ -7,12 +7,12 @@ metadata:
 
 # Design review
 
-Input: the spec, `work/03-design/<feature-slug>/ui.md`, `DESIGN.md`, and the screens the feature sits in.
-Output: `work/03-design/<feature-slug>/design-review.md`, and an updated `ui.md`.
+Input: the spec, the UI plan, `DESIGN.md`, and the screens the feature sits in.
+Output: a design review and proposed revisions to the plan.
 
 ## Score each dimension from 0 to 10
 
-Give the score, the evidence (quote `ui.md` or name what is missing), and what would make it a 10.
+Give the score, the evidence (quote the UI plan or name what is missing), and what would make it a 10.
 
 1. **Fit:** serves the users and the job in the spec.
 2. **Hierarchy:** the most important thing on each screen is clear within seconds.
@@ -33,7 +33,7 @@ Rank them:
 - **P1:** hurts most users.
 - **P2:** polish.
 
-Propose a fix for each P0 and P1. Put them to the user one at a time, with your recommendation: accept, change or defer. Write the accepted fixes into `ui.md`.
+Propose a fix for each P0 and P1. Put them to the user one at a time, with your recommendation: accept, change or defer. Incorporate accepted fixes in the revised plan.
 
 ## Result
 

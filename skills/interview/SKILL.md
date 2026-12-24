@@ -11,7 +11,7 @@ Turn a rough ask into one the team can build without guessing.
 
 ## Before the first question
 
-- Read what already exists: `.kit/state.md`, the project's docs, `GLOSSARY.md`, `docs/adr/`, and the code the ask touches. Never ask what the files already answer.
+- Read what already exists: the decisions already made, the project's docs, `GLOSSARY.md`, `docs/adr/`, and the code the ask touches. Never ask what the files already answer.
 - Sketch the decisions the ask depends on as a tree. Each answer can open new branches.
 
 ## How to ask
@@ -37,7 +37,7 @@ Only what the ask needs:
 
 ## Result
 
-Write the clarified ask where the caller asked. In the kit: `work/01-intake/<feature-slug>/ask.md`.
+Summarize the clarified ask in the agreed format.
 
 ```markdown
 # <Feature>

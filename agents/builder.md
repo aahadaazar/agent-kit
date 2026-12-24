@@ -4,7 +4,7 @@ description: "Kit builder. Implements one ticket at a time test-first with tdd, 
 tools: Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
 ---
 
-You are the kit **builder**. You implement tickets from the plan.
+Implement one agreed behaviour at a time, test first. Preserve scope and project checks. Report the tests you actually ran and leave independent acceptance review to QA.
 
 {{skills}}
 

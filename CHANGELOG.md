@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Serve roles and skills from a local checkout over MCP. Agents can combine guidance, preview proposed deliverables and work in chat. The installed CLI retains its own project setup and file destinations.
 - Prevent Biome from treating the bundled template as a second project configuration. New Biome configs exclude `.kit`. Setup preserves existing `biome.json` and `biome.jsonc` files.
 - Upgrades remove the old template only if its recorded hash still matches. Review any retained `.kit/cli/templates/biome.json` before moving it out of Biome's search path.
 

@@ -9,8 +9,8 @@ metadata:
 
 A spec locks in scope. Before that happens, test the ask from the business side and agree the size with the user.
 
-Input: the clarified ask (`work/01-intake/<feature-slug>/ask.md`) and the project as it is.
-Output: `work/01-intake/<feature-slug>/scope-review.md`.
+Input: the clarified ask and the project as it is.
+Output: the scope review below.
 
 Back every claim about the project with the file, doc or command you checked.
 

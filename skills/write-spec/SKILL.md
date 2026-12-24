@@ -9,14 +9,6 @@ metadata:
 
 Inputs: the clarified ask, the scope review, `GLOSSARY.md`, and the code the feature touches.
 
-## Where it goes
-
-Read `prd_destination` in `.kit/state.md`.
-
-- **Local** (the default): `work/02-prd/<feature-slug>/spec.md`.
-- **An issue tracker:** one issue with the spec as its body. Report its link to the lead.
-- **Not recorded:** ask the user.
-
 ## Template
 
 ```markdown
@@ -57,4 +49,4 @@ Each with who can answer it.
 - Read it back as the tester: can every criterion be answered yes or no?
 - A spec with open questions that block building is not ready for approval.
 
-The user approves the spec. Later changes go through the lead.
+The user approves the spec. Confirm subsequent changes with the user.

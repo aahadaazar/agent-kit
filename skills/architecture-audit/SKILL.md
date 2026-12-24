@@ -11,8 +11,8 @@ Find where the structure makes change expensive, and say what to do about it. Yo
 
 ## Read first
 
-- `.kit/state.md`, the README and docs, `GLOSSARY.md`, and every ADR in `docs/adr/` (`domain-language`). Accepted ADRs and ideas the user already rejected are off the table.
-- `work/00-audit/baseline.md`, if it exists: the checks that already fail.
+- Project decisions, the README and docs, `GLOSSARY.md`, and every ADR in `docs/adr/` (`domain-language`). Accepted ADRs and ideas the user already rejected are off the table.
+- Any existing baseline for checks that already fail.
 - `module-design`: the principles and smells this audit uses.
 
 ## Map the code
@@ -47,6 +47,6 @@ Keep the top 10 by impact: how much each one slows or endangers the work ahead.
 
 ## Output
 
-`work/00-audit/architecture.md`: a one-paragraph summary, a dependency sketch (a list or a mermaid diagram), the ranked findings, then a short backlog of everything else.
+Include a one-paragraph summary, a dependency sketch (a list or a mermaid diagram), the ranked findings, then a short backlog of everything else.
 
 Do not change code. Approved fixes become tickets.

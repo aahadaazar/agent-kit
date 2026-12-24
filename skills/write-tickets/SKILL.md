@@ -9,14 +9,6 @@ metadata:
 
 Inputs: the approved spec, the feature's design documents (if any), and the code.
 
-## Where they go
-
-Read `issue_destination` in `.kit/state.md`.
-
-- **Local** (the default): one file per ticket, `work/04-plan/<feature-slug>/NN-<slug>.md`, numbered in build order.
-- **An issue tracker:** one issue per ticket with the same body, linked to the spec. Report the links to the lead.
-- **Not recorded:** ask the user.
-
 ## Slicing
 
 - **Vertical.** Each ticket crosses every layer it needs (data, logic, interface) and leaves the product working. Never one ticket for the back end and another for the front end of the same behaviour.

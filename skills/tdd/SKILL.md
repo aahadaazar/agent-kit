@@ -35,7 +35,7 @@ metadata:
 - **A bug:** first write a test that fails because of it. Then fix it.
 - **Code without tests:** pin its current behaviour with a test at the nearest seam, then change it test-first.
 
-## Stop and report to the lead when
+## Pause and raise the issue when
 
 - a test needs a seam the design does not have,
 - an acceptance criterion is ambiguous,

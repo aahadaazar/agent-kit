@@ -7,11 +7,11 @@ metadata:
 
 # Visual direction
 
-Output: `work/03-design/<feature-slug>/ui.md`. The first time, also `DESIGN.md` at the project root, for decisions that apply to the whole product.
+Describe the feature's UI. Separate product-wide design decisions from feature-specific choices.
 
 ## When a design system exists
 
-If `.kit/state.md` records an existing design system as kept, use its tokens and components. Extend it only where the feature needs something it lacks, and say so in `ui.md`. Skip step 2 to step 5 below.
+If the project follows an existing design system, use its tokens and components. Extend it only where the feature needs something it lacks, and describe the extension. Skip step 2 to step 5 below.
 
 ## Steps
 
@@ -32,5 +32,5 @@ Before writing, list what an unconsidered design for this brief would look like:
 ## Check before handing over
 
 - Every choice traces back to the users and their context.
-- A builder could implement it from `ui.md` alone: tokens, sizes, states.
+- A builder could implement it from the design alone: tokens, sizes, states.
 - Accessibility: contrast, visible focus, targets at least 24 by 24 px, nothing shown by colour alone, usable at 200% zoom and on a small screen.

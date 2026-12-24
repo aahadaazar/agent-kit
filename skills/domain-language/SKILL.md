@@ -13,7 +13,7 @@ Read both before adding to either. If new work conflicts with an accepted decisi
 
 ## Glossary
 
-`GLOSSARY.md` at the project root. Create it when the first term is worth recording. Entries are alphabetical:
+Use the existing glossary if available. For a new glossary, suggest `GLOSSARY.md` at the project root. Entries are alphabetical:
 
 ```markdown
 ### Term
@@ -29,7 +29,7 @@ What it is, in one or two sentences, in the users' words.
 
 ## Decision records
 
-One file per decision in `docs/adr/`, named `NNNN-short-title.md` and numbered in order. Write one when a decision is hard to reverse, would surprise a newcomer, or keeps coming back, including ideas the user rejected.
+For file output, use one file per decision in `docs/adr/`, named `NNNN-short-title.md` and numbered in order. Draft one when a decision is hard to reverse, would surprise a newcomer, or keeps coming back, including ideas the user rejected.
 
 ```markdown
 # NNNN. Title

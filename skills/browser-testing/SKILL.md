@@ -9,8 +9,8 @@ metadata:
 
 ## Tools
 
-- If the project has an end-to-end setup (Playwright, Cypress, WebdriverIO), use it and add the tests in its folder, following its conventions.
-- If it has none, do not add one on your own: adding a test framework changes the project. Ask the lead, who asks the user. Until then, drive the browser your harness provides, and record each step.
+- If the project has an end-to-end setup (Playwright, Cypress, WebdriverIO), follow its conventions. If adding tests is approved, use its test folder.
+- If it has none, do not add one on your own: adding a test framework changes the project. Get user approval first. Until then, drive the browser your harness provides, and record each step.
 
 ## Run the app
 
@@ -47,8 +47,8 @@ test('a signed-in user can rename a project', async ({ page }) => {
 
 ## Evidence
 
-For each failure, save a screenshot, the console errors and the failed request to `work/06-qa/<feature-slug>/`.
+For each failure, describe the visible state, console errors and failed request. Include screenshots when approved.
 
 ## Report
 
-In `work/06-qa/<feature-slug>/results.md`, one line per criterion: pass or fail, and the evidence path. Each failure gets the steps to reproduce it. You do not fix code.
+Give one line per criterion with the verdict and evidence. Each failure gets the steps to reproduce it. You do not fix code.

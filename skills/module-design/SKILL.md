@@ -28,13 +28,13 @@ metadata:
 
 ## Engineering design for a feature
 
-Write `work/03-design/<feature-slug>/engineering.md` when the feature has real choices. Skip it when the change fits the existing structure.
+Outline the engineering design when the feature has real choices. Skip it when the change fits the existing structure.
 
 1. Read the spec and the code it touches. Follow existing patterns unless they are the problem.
 2. List the modules the feature adds or changes. For each: its job in one sentence, its interface (signatures or endpoints, with types), and what it hides.
 3. Show the data: new or changed types, tables and messages, and which module owns each.
 4. Walk the main path, and say where each error is handled.
-5. For each real choice: two options, the trade-off, your pick. Hard-to-reverse choices also get an ADR (`domain-language`).
+5. For each real choice: two options, the trade-off, your pick. Propose an ADR for hard-to-reverse choices (`domain-language`).
 6. Say how it will be tested: which seams, which tests at which level.
 7. List the risks, and what to try first to retire the biggest one.
 

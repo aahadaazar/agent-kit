@@ -9,7 +9,7 @@ Start a new project or bring an existing codebase. Works with Claude Code, Codex
 ![node](https://img.shields.io/badge/node-%E2%89%A518-2f5d8c)
 ![dependencies](https://img.shields.io/badge/dependencies-0-2e8b57)
 
-### [Quick start](#quick-start) · [Interactive guide](https://aahadaazar.github.io/agent-kit/) · [Case study](#built-with-agent-kit)
+### [Local MCP server](#local-mcp-server) · [Quick start](#quick-start) · [Interactive guide](https://aahadaazar.github.io/agent-kit/) · [Case study](#built-with-agent-kit)
 
 Click through the workflow, the agents, the conflict questions and the language presets. (If the link is not live yet, use the [preview link](https://htmlpreview.github.io/?https://github.com/aahadaazar/agent-kit/blob/main/docs/index.html).)
 
@@ -29,6 +29,26 @@ Click through the workflow, the agents, the conflict questions and the language 
 [Who made this order late?](https://case-files.aahadaazar.workers.dev/order-late/) is a computer vision prototype I built with Agent Kit in two days of hands-on work on a small AI token budget. It tracks when a bag is ready, when the rider arrives and when the bag leaves the counter.
 
 I set one rule before building out the simulation. The pipeline had to get one pickup right before I created six more scenarios. It reached the right verdict in all seven simulations and passed eight of nine checks. When the camera's view was blocked, it still recorded one arrival too late. Testing on real pickup footage is the next step.
+
+## Local MCP server
+
+Use the 13 skills and six roles across projects without running `kit init`. From a checkout of this repository with Node.js 20 or newer, run these commands once to install the server dependencies and start it.
+
+```bash
+npm ci --prefix mcp --ignore-scripts
+npm start --prefix mcp
+```
+
+Leave the server running. To connect [Claude Code](https://code.claude.com/docs/en/mcp) across projects, run this in another terminal.
+
+```bash
+claude mcp add --transport http --scope user agent-kit http://127.0.0.1:4317/mcp
+claude mcp get agent-kit
+```
+
+> Use Agent Kit to review the checkout flow for accessibility and React performance. Show me your plan first. Keep the findings in chat.
+
+The server returns guidance. Your agent proposes the scope, asks about additional requirements and lists any files it would create or edit. It can work entirely in chat. See the [MCP guide](https://github.com/aahadaazar/agent-kit/tree/main/mcp) for examples, the approval flow and other clients.
 
 ## Quick start
 
@@ -173,6 +193,7 @@ Experimental presets have not been run against a real repo yet. Expect to adjust
 
 ```
 bin/kit.js            the CLI (one file, no dependencies)
+mcp/                  local HTTP server for roles and skills (source checkout only)
 presets/languages/    one JSON per language
 presets/global.json   stages, secrets scanner, git hooks
 presets/skills.json   skill registry: owner, conditions, dependencies
@@ -189,6 +210,7 @@ KIT.md                the playbook copied to .kit/KIT.md
 
 ```bash
 npm test                 # offline test suite
+npm test --prefix mcp    # after installing the MCP dependencies
 node bin/kit.js help
 ```
 
