@@ -413,23 +413,33 @@
 
       <section id="how" class="container split">
         <div>
-          <h2>Hosted MCP</h2>
-          <p>Connect your coding agent to <code>https://mcp.agentkit.aahadaazar.com/mcp</code> with a Streamable HTTP MCP client.</p>
-          <a href="https://github.com/aahadaazar/agent-kit/tree/main/mcp">Setup and MCP reference</a>
+          <p class="eyebrow">Available now · Hosted MCP</p>
+          <h2>Bring Agent Kit to your agent</h2>
+          <p>Connect once to give your coding agent all 13 skills and six roles. Then ask for the help you need in plain language. Your agent previews the selected guidance and scope before loading it.</p>
+          <a href="https://github.com/aahadaazar/agent-kit/tree/main/mcp">Read the MCP setup and reference</a>
+          <div class="mcp-install">
+            <div class="snippet">
+              <p class="snippet-label">Claude Code</p>
+              <pre><code>claude mcp add --transport http agent-kit https://mcp.agentkit.aahadaazar.com/mcp</code></pre>
+              <button class="copy" hidden>Copy command</button>
+            </div>
+            <div class="snippet">
+              <p class="snippet-label">Codex</p>
+              <pre><code>codex mcp add agent-kit --url https://mcp.agentkit.aahadaazar.com/mcp</code></pre>
+              <button class="copy" hidden>Copy command</button>
+            </div>
+          </div>
         </div>
-        <div class="steps">
-          <details open>
-            <summary>Choose skills</summary>
-            <p>Name a role or task.</p>
-          </details>
-          <details>
-            <summary>Approve scope</summary>
-            <p>Pick files or stay in chat.</p>
-          </details>
-          <details>
-            <summary>Apply guidance</summary>
-            <p>Your agent acts within that scope.</p>
-          </details>
+        <div class="mcp-demo" aria-label="Animated example: an agent selects Agent Kit skills for a prompt">
+          <div class="demo-window">
+            <div class="demo-top"><span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>your-agent</span><span class="connected"><i></i> Agent Kit connected</span></div>
+            <div class="demo-chat">
+              <div class="demo-user"><span class="demo-label">YOU</span><p>Use Agent Kit to plan team invites for our app. Ask what you need, then break the work into tickets.</p></div>
+              <div class="demo-pick"><span class="demo-spark" aria-hidden="true">✳</span><div><span class="demo-label">AGENT KIT SKILLS</span><div class="demo-chips"><span>interview</span><span>architecture-audit</span><span>write-tickets</span></div></div></div>
+              <div class="demo-reply"><span class="demo-agent-mark" aria-hidden="true"><img src="assets/mark.svg" width="22" height="21" alt="" /></span><p>I’ll clarify the invite flow first, then map the decisions into implementation tickets.</p></div>
+            </div>
+          </div>
+          <p class="demo-caption">Describe the work. Your agent finds the right guidance.</p>
         </div>
       </section>
 
