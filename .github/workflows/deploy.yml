@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Install MCP dependencies
+        run: npm ci --prefix mcp --ignore-scripts
       - name: Build MCP catalog
         run: npm run build:catalog --prefix mcp
       - name: Deploy Pages site
