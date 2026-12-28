@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "hallmark": {
+      "source": "Nutlope/hallmark",
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "sourceType": "github",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572"
+    },
+    "unslop": {
+      "source": "heydamir/unslop",
+      "commit": "86c7e48a902b3ebab404a79489efdf16ae068773",
+      "sourceType": "github",
+      "skillPath": "skills/unslop/SKILL.md",
+      "computedHash": "3f6b03fb1de57e2e2fca0adb30f6c5329e3150cbb90c41d3efe3cc6b422e8d0f"
+    }
+  }
+}

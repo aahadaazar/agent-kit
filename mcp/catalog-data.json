@@ -1,0 +1,166 @@
+{
+  "roles": [
+    {
+      "name": "product",
+      "description": "Clarify the problem, challenge the scope, then turn agreed decisions into testable requirements. Ask for approval before treating a draft as final. Leave architecture, UI design and code to their respective roles.",
+      "skills": [
+        "interview",
+        "domain-language",
+        "scope-review",
+        "write-spec"
+      ]
+    },
+    {
+      "name": "architect",
+      "description": "Assess structural risks using evidence from the code. For design work, explain boundaries and trade-offs. Split approved designs into testable slices when planning. Leave implementation to the builder.",
+      "skills": [
+        "architecture-audit",
+        "module-design",
+        "write-tickets"
+      ]
+    },
+    {
+      "name": "builder",
+      "description": "Implement one agreed behaviour at a time, test first. Preserve scope and project checks. Report the tests you actually ran and leave independent acceptance review to QA.",
+      "skills": [
+        "tdd",
+        "react-performance"
+      ]
+    },
+    {
+      "name": "designer",
+      "description": "Set the visual and interaction direction for proposed UI, respecting existing design systems. Review the plan with the user before implementation. Leave shipped UI audits and production code to others.",
+      "when": "ui",
+      "skills": [
+        "visual-direction",
+        "design-review"
+      ]
+    },
+    {
+      "name": "ui-auditor",
+      "description": "Review shipped UI independently. Rank the top ten findings by severity and impact with file and line references. Report findings without editing code or redesigning screens.",
+      "when": "ui",
+      "skills": [
+        "ui-audit"
+      ]
+    },
+    {
+      "name": "qa",
+      "description": "Verify each acceptance criterion and check for regressions. Distinguish observed results from untested cases. Report failures with evidence and reproduction steps. Never fix the code under review.",
+      "skills": [
+        "browser-testing"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "interview",
+      "description": "Question the user about a request until every decision it depends on is settled, one question at a time with a recommended answer. Use at intake, before a spec, or whenever an ask is vague.",
+      "owner": "product",
+      "uses": [],
+      "body": "# Interview\n\nTurn a rough ask into one the team can build without guessing.\n\n## Before the first question\n\n- Read what already exists: the decisions already made, the project's docs, `GLOSSARY.md`, `docs/adr/`, and the code the ask touches. Never ask what the files already answer.\n- Sketch the decisions the ask depends on as a tree. Each answer can open new branches.\n\n## How to ask\n\n- One question per message. Wait for the answer.\n- Give your recommended answer and the reason with every question, so the user can reply \"yes\".\n- When the options are known, offer two to four of them. Ask open questions only when they are not.\n- Settle one branch before starting the next.\n- When an answer contradicts an earlier answer, the code or a doc, say so and resolve it before moving on.\n- Use the project's terms. When a word could mean two things, pin it down.\n- Stop when every branch is settled, or when the user says stop. Whatever is unsettled becomes an open question.\n\n## What to cover\n\nOnly what the ask needs:\n\n- who has the problem, and how they handle it today\n- what changes for them when this ships, and how we will know it worked\n- what is in scope, and what is explicitly out\n- edge cases, errors, permissions, existing data\n- constraints: dates, platforms, performance, compliance, cost\n- dependencies on other systems, teams or decisions\n\n## Result\n\nSummarize the clarified ask in the agreed format.\n\n```markdown\n# <Feature>\n\n## Problem\nOne paragraph.\n\n## Users\n\n## Outcome\nWhat success looks like, measurable where possible.\n\n## Scope\nIn:\nOut:\n\n## Decisions\n- <question>: <answer>, because <reason>\n\n## Open questions\n- <question> (who can answer it)\n\n## Terms\nNew or sharpened terms, for the glossary.\n```"
+    },
+    {
+      "name": "domain-language",
+      "description": "Keep the project's shared vocabulary and its record of decisions in GLOSSARY.md and docs/adr/. Use when a request brings new domain terms, when a term is used two ways, or when a decision should not be argued again.",
+      "owner": "product",
+      "uses": [],
+      "body": "# Domain language\n\nCode, specs and conversations should use the same word for the same thing, and a settled decision should stay settled. This skill keeps two records.\n\nRead both before adding to either. If new work conflicts with an accepted decision, raise it with the user instead of working around it.\n\n## Glossary\n\nUse the existing glossary if available. For a new glossary, suggest `GLOSSARY.md` at the project root. Entries are alphabetical:\n\n```markdown\n### Term\nWhat it is, in one or two sentences, in the users' words.\n- Not to be confused with: <nearby term>, and the difference.\n- In code: <type, table or module>, if the name differs.\n```\n\n- Record a term when it is specific to this domain, or when people use it in more than one way.\n- One meaning per term. If the business really has two meanings, make two terms.\n- Prefer the word the users use. When the code uses another word, note it under \"In code\". A rename becomes a ticket, not a side edit.\n- When a spec, ticket or conversation uses a word against the glossary, stop and resolve it: fix the text, or change the entry with the user's agreement.\n\n## Decision records\n\nFor file output, use one file per decision in `docs/adr/`, named `NNNN-short-title.md` and numbered in order. Draft one when a decision is hard to reverse, would surprise a newcomer, or keeps coming back, including ideas the user rejected.\n\n```markdown\n# NNNN. Title\n\nStatus: Accepted | Superseded by NNNN\nDate: YYYY-MM-DD\n\n## Context\nWhat forced the decision.\n\n## Decision\nWhat we decided, in one or two sentences.\n\n## Consequences\nWhat gets easier, what gets harder, what we will not do.\n```\n\n- Half a page at most. Link the spec or ticket that prompted it.\n- Never renumber or delete. A replaced decision gets `Superseded by NNNN`."
+    },
+    {
+      "name": "scope-review",
+      "description": "Challenge a clarified ask before it becomes a spec - is the problem real, what already exists, and which size of the idea is worth building. Use after intake and before writing the spec.",
+      "owner": "product",
+      "uses": [
+        "interview"
+      ],
+      "body": "# Scope review\n\nA spec locks in scope. Before that happens, test the ask from the business side and agree the size with the user.\n\nInput: the clarified ask and the project as it is.\nOutput: the scope review below.\n\nBack every claim about the project with the file, doc or command you checked.\n\n## 1. Test the premise\n\n- What problem does this solve, for whom, and what is the evidence that it is real?\n- What happens if we do not build it?\n- Could a setting, a doc, a manual step or an existing feature get the same outcome?\n\n## 2. Find what exists\n\nSearch the code and docs for anything that already does part of this. List it with paths. Reuse beats rebuild.\n\n## 3. Choose the size\n\nDescribe three versions in two or three lines each, with effort (S, M or L):\n\n- **Smallest useful:** the least that delivers the outcome.\n- **As asked.**\n- **Better:** what would make it clearly better for the users, if anything. Often this removes steps rather than adding features.\n\nRecommend one and say why. Default to the smallest version that fully solves the problem. Grow it only when the extra value is clear and cheap.\n\n## 4. Find the risks\n\n- What would make this fail after launch: adoption, data, performance, security, cost, support load?\n- What cannot be undone: data migrations, public interfaces, pricing, promises to customers?\n- What must be true for it to work that nobody has checked?\n\n## 5. Decide with the user\n\nPut each open choice to the user, one at a time, with your recommendation (the `interview` method). Record the answers.\n\n## Result\n\n```markdown\n# Scope review: <feature>\n\nPremise: holds | weak | wrong, because ...\n\n## Existing pieces\n## Options\n## Chosen scope\n## Out of scope\n## Risks\n- <risk>: <mitigation or owner>\n## Success measure\n## Decisions\n```\n\nThe spec is written from the chosen scope, not from the original ask."
+    },
+    {
+      "name": "write-spec",
+      "description": "Write a feature's spec from the clarified ask and the agreed scope - the problem, the behaviour and acceptance criteria a tester can check. Use at the spec stage, after intake and scope review.",
+      "owner": "product",
+      "uses": [
+        "domain-language"
+      ],
+      "body": "# Write spec\n\nInputs: the clarified ask, the scope review, `GLOSSARY.md`, and the code the feature touches.\n\n## Template\n\n```markdown\n# <Feature>\n\n## Problem\nWho has it and what it costs them today. One paragraph.\n\n## Outcome\nWhat changes for the users, and the success measure.\n\n## Scope\nIn:\nOut:\n\n## Behaviour\nNumbered stories: \"As a <role>, I can <action>, so that <benefit>.\"\nThe main path first, then edge cases, errors, empty states and permissions.\n\n## Acceptance criteria\nNumbered. Each one checkable by someone who did not write the code:\nGiven <state>, when <action>, then <result>, with concrete values.\nEvery story has at least one.\n\n## Constraints\nPerformance, security, privacy, compatibility, dates.\n\n## Open questions\nEach with who can answer it.\n```\n\n## Rules\n\n- Use the glossary's terms. New terms go to the glossary (`domain-language`).\n- Describe behaviour, not implementation. Leave out files, classes and schemas unless an existing contract forces them; the architect decides those.\n- Be concrete: numbers, limits, formats, exact messages.\n- Cut anything a builder or tester would not use.\n- Read it back as the tester: can every criterion be answered yes or no?\n- A spec with open questions that block building is not ready for approval.\n\nThe user approves the spec. Confirm subsequent changes with the user."
+    },
+    {
+      "name": "architecture-audit",
+      "description": "Audit an existing codebase for structure that makes change slow or risky - tangled modules, shallow layers, missing test seams - and rank the findings. Report only, no code changes. Use for brownfield audits and before major releases.",
+      "owner": "architect",
+      "uses": [
+        "module-design",
+        "domain-language"
+      ],
+      "body": "# Architecture audit\n\nFind where the structure makes change expensive, and say what to do about it. You report. You do not refactor.\n\n## Read first\n\n- Project decisions, the README and docs, `GLOSSARY.md`, and every ADR in `docs/adr/` (`domain-language`). Accepted ADRs and ideas the user already rejected are off the table.\n- Any existing baseline for checks that already fail.\n- `module-design`: the principles and smells this audit uses.\n\n## Map the code\n\n- Entry points (main, routes, handlers, jobs, commands) and the main flows from them.\n- Modules and their dependencies. Note cycles, and modules that many others reach into.\n- Where the domain terms live in code, and where code names disagree with the glossary.\n- Files that change most: `git log --since=1.year --format= --name-only | sort | uniq -c | sort -rn | head -30`. Also the largest files.\n\n## Look for\n\n- **Shallow layers:** interfaces about as complex as what they hide, pass-through code.\n- **Leaky boundaries:** callers that need a module's internals, data shapes threaded through many layers, one rule written in several places.\n- **Tangles:** cycles, modules that do everything, transport or UI code mixed with business rules.\n- **Hard to test:** logic reachable only through the network, the database or the UI.\n- **Change amplification:** recent small features that edited many files.\n- **Naming drift:** code names that do not match the domain.\n- **Dead code, duplicates, unused dependencies.**\n\n## Rank\n\nKeep the top 10 by impact: how much each one slows or endangers the work ahead.\n\n```markdown\n### N. Title\n- Where: paths, with file:line where it helps\n- Problem: what it is, and the evidence\n- Cost: what it makes slow, risky or impossible\n- Proposal: the change, sized S, M or L, and what it unlocks\n- Suggested verdict: KEEP | FIX | REWRITE | DON'T TOUCH\n```\n\n## Output\n\nInclude a one-paragraph summary, a dependency sketch (a list or a mermaid diagram), the ranked findings, then a short backlog of everything else.\n\nDo not change code. Approved fixes become tickets."
+    },
+    {
+      "name": "module-design",
+      "description": "Design module boundaries and interfaces so code stays easy to change and to test - deep modules, small interfaces, dependencies that point one way. Use for a feature's engineering design, and as the vocabulary for architecture audits and test seams.",
+      "owner": "architect",
+      "uses": [
+        "domain-language"
+      ],
+      "body": "# Module design\n\n## Principles\n\n1. **Deep modules.** An interface should be much simpler than the work behind it. Hide decisions (formats, storage, protocols, algorithms) inside. A layer that only passes calls through adds cost and nothing else.\n2. **Small interfaces.** Few entry points and parameters, with sensible defaults. The common case is one call.\n3. **Hide what will change.** Each decision likely to change lives in one module, so changing it touches one place.\n4. **Dependencies point inward.** Business rules do not depend on frameworks, transport, storage or UI. Those depend on the rules. Cross boundaries with plain data.\n5. **Seams for tests.** Anything slow or outside the process (network, clock, disk, randomness, third-party services) comes in through a parameter or an interface, so a test can replace it.\n6. **Domain names.** Modules, types and functions use the glossary's words.\n7. **Errors are part of the interface.** Decide what a caller can recover from. Where possible, design the error away (idempotent operations, safe defaults) instead of throwing it.\n8. **One place per rule.** A business rule lives in one function. Everything else calls it.\n\n## Smells\n\n- The interface exposes every option the implementation has.\n- Callers do the module's work (formatting, validation, retries) before calling it.\n- One rule change edits several files.\n- Checking a calculation needs a real database or network.\n- Types named Manager, Helper, Util or Data.\n\n## Engineering design for a feature\n\nOutline the engineering design when the feature has real choices. Skip it when the change fits the existing structure.\n\n1. Read the spec and the code it touches. Follow existing patterns unless they are the problem.\n2. List the modules the feature adds or changes. For each: its job in one sentence, its interface (signatures or endpoints, with types), and what it hides.\n3. Show the data: new or changed types, tables and messages, and which module owns each.\n4. Walk the main path, and say where each error is handled.\n5. For each real choice: two options, the trade-off, your pick. Propose an ADR for hard-to-reverse choices (`domain-language`).\n6. Say how it will be tested: which seams, which tests at which level.\n7. List the risks, and what to try first to retire the biggest one.\n\nWrite what the builder needs and stop. A page is usually enough."
+    },
+    {
+      "name": "write-tickets",
+      "description": "Slice an approved spec and its design into small tickets, each delivering a working, tested slice, in build order. Use at the plan stage.",
+      "owner": "architect",
+      "uses": [],
+      "body": "# Write tickets\n\nInputs: the approved spec, the feature's design documents (if any), and the code.\n\n## Slicing\n\n- **Vertical.** Each ticket crosses every layer it needs (data, logic, interface) and leaves the product working. Never one ticket for the back end and another for the front end of the same behaviour.\n- **Small.** One focused session, usually under a day. Split anything bigger.\n- **Thinnest path first.** Ticket 01 is the simplest end-to-end version. Later tickets add cases.\n- **Refactors first.** A refactor a slice needs is its own ticket, with no change in behaviour.\n- **Parallel where possible.** Record real dependencies, and avoid long chains.\n- **Complete.** Every acceptance criterion in the spec belongs to at least one ticket.\n\n## Template\n\n```markdown\n# NN. <Verb phrase, e.g. \"Show order history\">\n\nSpec: <link> · Depends on: <NN, or none> · Status: open\n\n## Why\nOne or two sentences, tied to the spec.\n\n## Do\nThe behaviour to build. Point to the design for structure.\n\n## Acceptance\nThe spec criteria this ticket satisfies, plus any of its own.\n\n## Tests\nWhat proves it, and at which level.\n\n## Notes\nFiles likely touched, risks, open questions.\n```\n\n## Before handing over\n\n- Every spec criterion maps to a ticket.\n- No ticket depends on a later one.\n- Each ticket can be checked on its own."
+    },
+    {
+      "name": "tdd",
+      "description": "Build behaviour test-first in small red, green, refactor steps, testing through public interfaces. Use for every ticket that changes code, and to reproduce bugs before fixing them.",
+      "owner": "builder",
+      "uses": [
+        "module-design"
+      ],
+      "body": "# Test-driven development\n\n## The loop\n\n1. **Pick** the smallest behaviour in the ticket that no test covers yet.\n2. **Red.** Write one test for it, through the public interface. Run it and see it fail for the right reason, not an import error or a typo.\n3. **Green.** Write the least code that passes. Run that test, then the tests around it.\n4. **Refactor.** With everything green, fix names, duplication and structure. Run the tests again.\n5. Repeat until every acceptance criterion in the ticket has a passing test.\n\n## Good tests\n\n- Test what a caller can observe, not internals. A refactor that keeps behaviour must not break a test.\n- One reason to fail. The name states the behaviour: `rejects_expired_coupon`, not `test_coupon_3`.\n- Arrange, act, assert, visibly separate. Concrete values, no logic in the test.\n- Fast and repeatable. Time, randomness and I/O come in through seams (`module-design`).\n- Replace only what sits outside the system: network, clock, third-party services. Never fake the code under test or its collaborators.\n- Follow the project's test framework, folders and naming.\n\n## Levels\n\n- **Most:** tests through a module's interface.\n- **Some:** integration tests across a real boundary (database, HTTP) for the main path.\n- **Few:** end-to-end tests of the critical flow. QA owns these.\n\n## Special cases\n\n- **A bug:** first write a test that fails because of it. Then fix it.\n- **Code without tests:** pin its current behaviour with a test at the nearest seam, then change it test-first.\n\n## Pause and raise the issue when\n\n- a test needs a seam the design does not have,\n- an acceptance criterion is ambiguous,\n- passing a test would change the scope."
+    },
+    {
+      "name": "react-performance",
+      "description": "Performance rules for React and Next.js code, in order of impact - no request waterfalls, small bundles, cheap server work, fewer re-renders. Use when writing or reviewing React or Next.js code.",
+      "owner": "builder",
+      "when": "react",
+      "uses": [],
+      "body": "# React performance\n\nApply these while writing code. The sections are in order of impact. Past them, measure before optimizing: the React Profiler, the browser's performance panel, a bundle analyzer.\n\n## 1. No request waterfalls\n\n- Start independent requests together (`Promise.all`), not one `await` after another.\n- Fetch on the server where the data is needed (server components, loaders, route handlers), not in a client effect after the first render.\n- Check cheap conditions before awaiting expensive calls that might not be needed.\n- Wrap slow parts in Suspense so the rest of the page streams without waiting.\n- A child component should not wait for its parent's data unless it uses it.\n\n## 2. Small bundles\n\n- Import the function, not a barrel file that pulls in a whole library. For icon and utility libraries, use per-item imports or the framework's package-import optimization.\n- Load heavy, rarely used components lazily (`React.lazy`, `next/dynamic`): editors, charts, maps, large dialogs.\n- Load analytics, chat and other third-party scripts after hydration or when idle.\n- Keep server-only code (SDKs, secrets, large data) out of client components. Mark such modules `server-only`.\n- Check a dependency's size before adding it.\n\n## 3. Cheap server work\n\n- Deduplicate reads within a request with `React.cache`. Cache across requests on purpose, with a clear invalidation rule.\n- Pass client components only the fields they use: props are serialized into the page.\n- Check authentication and permissions inside every server action and route handler.\n- Do static work once, at module level: reading files, building lookup tables.\n\n## 4. Client data\n\n- Fetch on the client through the project's data library (SWR, TanStack Query), which deduplicates and caches. Not `fetch` inside `useEffect`.\n- Make scroll and touch listeners passive.\n\n## 5. Fewer re-renders\n\n- Keep state as low in the tree as it can go.\n- Compute derived values during render. Do not copy them into state with an effect.\n- Never define a component inside another component.\n- Memoize only expensive work and values passed to memoized children. If the React Compiler is on, leave it to the compiler.\n- Use the updater form (`setCount(c => c + 1)`) when the next state depends on the last.\n- Mark updates that may lag as transitions (`useTransition`, `useDeferredValue`): filters, large lists.\n- Give list items stable keys from the data, never the array index when items can move.\n\n## 6. Rendering\n\n- Virtualize lists with hundreds of rows or more.\n- Use `content-visibility: auto` for long sections below the fold.\n- Batch layout reads, then writes. Do not alternate them.\n- In JSX conditions, guard against `0` and `''` rendering: use a ternary or a boolean.\n- For values that differ between server and client (dates, random IDs), render them on the client, or suppress the hydration warning on that one element.\n\n## 7. Hot paths\n\n- Use a `Map` or `Set` for repeated lookups instead of `find` inside loops.\n- Merge several passes over a large array into one.\n- Create regular expressions and constant objects once, outside loops and render.\n- Sort a copy (`toSorted()`), never props or state in place.\n\n## Reviewing\n\nReport findings by section, highest impact first, as `path:line`, the problem and the fix."
+    },
+    {
+      "name": "visual-direction",
+      "description": "Set a deliberate visual and interaction direction for new UI - the users and their context, the feel, type, colour, layout, components and motion - written down before anything is built. Use at the design stage for features with UI.",
+      "owner": "designer",
+      "when": "ui",
+      "uses": [],
+      "body": "# Visual direction\n\nDescribe the feature's UI. Separate product-wide design decisions from feature-specific choices.\n\n## When a design system exists\n\nIf the project follows an existing design system, use its tokens and components. Extend it only where the feature needs something it lacks, and describe the extension. Skip step 2 to step 5 below.\n\n## Steps\n\n1. **Users and context.** Who uses this, where, on which devices, in what state of mind, and what the product does for them. If the spec does not say, decide and confirm with the user.\n2. **References.** Two or three things from the users' own world (a printed form, an instrument panel, a field notebook), not other apps. Say what you take from each.\n3. **Feel.** Three words, each with what it means on screen. For example, \"calm: wide spacing, two colours, no motion on load.\"\n4. **Type.** One or two families with roles (display, body, data), a size scale, and line lengths. Choose for the users, not out of habit.\n5. **Colour.** A small palette as tokens: background, surface, text, muted, accent, and states (success, warning, danger, focus). Text contrast at least 4.5:1, large text and controls at least 3:1.\n6. **Layout.** The grid, the spacing scale, the density, and the main screen's composition. A text wireframe or a mermaid diagram is enough.\n7. **Components.** Which existing ones to reuse, which new ones the feature needs, and every state: default, hover, focus, active, disabled, loading, empty, error.\n8. **Motion.** Only where it explains a change of state. Durations, easing, and what happens with reduced motion.\n9. **Words.** The tone of labels, empty states and errors.\n\n## Avoid the default look\n\nBefore writing, list what an unconsidered design for this brief would look like: a centred hero with a gradient, soft-shadowed cards everywhere, one bright accent on a dark page, stock icons or emoji standing in for meaning. Make sure your direction is not that, unless the users' context truly calls for it. Then say why.\n\n## Check before handing over\n\n- Every choice traces back to the users and their context.\n- A builder could implement it from the design alone: tokens, sizes, states.\n- Accessibility: contrast, visible focus, targets at least 24 by 24 px, nothing shown by colour alone, usable at 200% zoom and on a small screen."
+    },
+    {
+      "name": "design-review",
+      "description": "Review a feature's UI plan before it is built - score it on ten dimensions, rank the gaps, and agree the fixes with the user. Use at the design gate, after the visual direction is written.",
+      "owner": "designer",
+      "when": "ui",
+      "uses": [
+        "visual-direction"
+      ],
+      "body": "# Design review\n\nInput: the spec, the UI plan, `DESIGN.md`, and the screens the feature sits in.\nOutput: a design review and proposed revisions to the plan.\n\n## Score each dimension from 0 to 10\n\nGive the score, the evidence (quote the UI plan or name what is missing), and what would make it a 10.\n\n1. **Fit:** serves the users and the job in the spec.\n2. **Hierarchy:** the most important thing on each screen is clear within seconds.\n3. **Flow:** every story in the spec can be completed without dead ends. Count the steps.\n4. **States:** loading, empty, error, partial, success, no permission and first use are all designed.\n5. **Consistency:** matches `DESIGN.md` and existing screens. New components are justified.\n6. **Craft:** type, spacing, alignment and colour used with intent, not the default look (`visual-direction`).\n7. **Accessibility:** contrast, keyboard path, focus order, labels, target sizes, reduced motion, zoom.\n8. **Responsiveness:** works on the smallest and largest screens the users have.\n9. **Words:** labels, messages and empty states are clear and use the domain's terms.\n10. **Buildability:** the builder can implement it without guessing.\n\n## Gaps\n\nRank them:\n\n- **P0:** blocks a story or shuts users out.\n- **P1:** hurts most users.\n- **P2:** polish.\n\nPropose a fix for each P0 and P1. Put them to the user one at a time, with your recommendation: accept, change or defer. Incorporate accepted fixes in the revised plan.\n\n## Result\n\n```markdown\n# Design review: <feature>\n\n| Dimension | Score | Evidence | For a 10 |\n|---|---|---|---|\n\n## Gaps\n- P0/P1/P2 <gap>: <fix> (decision)\n\nVerdict: ready to build | revise: <what must change>\n```\n\nReady to build means no open P0 or P1."
+    },
+    {
+      "name": "ui-audit",
+      "description": "Audit shipped UI code for accessibility, usability, state handling and visual consistency, reporting path:line findings ranked P0 to P3. Report only. Use for brownfield UI audits and the UI review after a feature is built.",
+      "owner": "ui-auditor",
+      "when": "ui",
+      "uses": [],
+      "body": "# UI audit\n\nRead the UI code: components, styles, templates. If you can run the app, look at the screens too. Report what is wrong. Never fix it, and never redesign: findings that need a redesign go to the designer.\n\n## Checklist\n\n### Accessibility\n\n- Interactive elements are real controls (`button`, `a` with `href`, form fields), reachable by keyboard in a sensible order, with a visible focus style.\n- Images have `alt` text (empty when decorative). Icon-only buttons have an accessible name.\n- Form fields have labels. Errors are linked to their field and announced.\n- Text contrast at least 4.5:1, large text and controls at least 3:1. Nothing is shown by colour alone.\n- Headings in order, landmarks (`main`, `nav`), `lang` on the page.\n- Dialogs move focus in, keep it there, close on Escape, and return focus.\n- Motion respects `prefers-reduced-motion`. Nothing moves on its own without a way to pause it.\n- Targets at least 24 by 24 px. Usable at 200% zoom and at 320 px wide without sideways scrolling.\n\n### Forms\n\n- The right `type`, `inputmode` and `autocomplete`. Paste allowed. No placeholder used as a label.\n- Validation on blur or submit, not on every keystroke. Each error says how to fix it.\n- Submitting shows progress and cannot be sent twice.\n\n### States\n\n- Every view that loads data has loading, empty, error and success states.\n- Destructive actions ask for confirmation or can be undone.\n- Long text, missing data and many items do not break the layout.\n\n### Consistency\n\n- Spacing, sizes and colours come from tokens, not one-off values.\n- The same component behaves the same everywhere.\n- Dark mode, if supported, covers every surface and state.\n\n### Speed the user feels\n\n- Images are sized, and lazy below the fold. Space is reserved so the layout does not jump.\n- Long lists are virtualized. Interactions respond at once, with slow work after.\n\n### Words\n\n- Labels say what happens (\"Save changes\", not \"OK\").\n- Dates, numbers and currency follow the user's locale.\n\n## Report\n\nSort by severity, then impact:\n\n- **P0:** blocks a task or shuts users out (keyboard trap, unlabeled required field).\n- **P1:** hurts most users, or many screens.\n- **P2:** noticeable but contained.\n- **P3:** polish.\n\nOne line each: `path:line`, the problem, why it matters, the fix. Keep the top 10 in full and list the rest briefly."
+    },
+    {
+      "name": "browser-testing",
+      "description": "Check a web app's flows in a real browser - start the app, drive it the way a user would, check each acceptance criterion, and keep evidence of failures. Use at QA for features with UI.",
+      "owner": "qa",
+      "when": "ui",
+      "uses": [],
+      "body": "# Browser testing\n\n## Tools\n\n- If the project has an end-to-end setup (Playwright, Cypress, WebdriverIO), follow its conventions. If adding tests is approved, use its test folder.\n- If it has none, do not add one on your own: adding a test framework changes the project. Get user approval first. Until then, drive the browser your harness provides, and record each step.\n\n## Run the app\n\n- Find the start command in the README or the package scripts. Start it in the background, wait until the URL responds, and stop it when you are done.\n- Use test data, never production. Seed with the project's own scripts.\n\n## Write each check\n\n- One test per acceptance criterion, named after it.\n- Find elements the way a user does: by role and name, label, or visible text. Use test IDs only when nothing else is stable. Never use selectors tied to layout.\n- Wait for a condition (an element, a URL, a response), never for a fixed time.\n- Assert what the user sees, and the stored result when it matters.\n- Cover the error and empty states the spec lists.\n- Run at phone and desktop widths when the spec covers both.\n- Fail on uncaught page errors and console errors, unless they are known and listed.\n\nPlaywright example:\n\n```js\nimport { test, expect } from '@playwright/test';\n\ntest('a signed-in user can rename a project', async ({ page }) => {\n  const errors = [];\n  page.on('pageerror', (e) => errors.push(e.message));\n  await page.goto('/projects/demo/settings');\n  await page.getByLabel('Project name').fill('Demo 2');\n  await page.getByRole('button', { name: 'Save changes' }).click();\n  await expect(page.getByRole('status')).toHaveText('Saved');\n  await page.reload();\n  await expect(page.getByLabel('Project name')).toHaveValue('Demo 2');\n  expect(errors).toEqual([]);\n});\n```\n\n## Evidence\n\nFor each failure, describe the visible state, console errors and failed request. Include screenshots when approved.\n\n## Report\n\nGive one line per criterion with the verdict and evidence. Each failure gets the steps to reproduce it. You do not fix code."
+    }
+  ]
+}

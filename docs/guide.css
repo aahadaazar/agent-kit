@@ -1,0 +1,58 @@
+.book { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-3xl); padding-block: var(--space-2xl) var(--space-3xl); }
+.mast a[aria-current] { color: var(--color-accent); }
+.book h1 { font-size: var(--text-title); }
+.chapters { margin: var(--space-lg) 0 0; display: grid; gap: var(--space-2xs); counter-reset: chapter; }
+.chapters a { display: flex; gap: var(--space-md); align-items: center; min-height: 48px; padding-inline: var(--space-sm); text-decoration: none; font-weight: 600; border-radius: var(--radius); counter-increment: chapter; }
+.chapters a::before { content: counter(chapter, decimal-leading-zero); color: var(--color-muted); font-variant-numeric: tabular-nums; font-size: var(--text-sm); }
+.chapters a:hover, .choices button:hover, .choice button:hover { background: var(--color-paper-2); }
+.chapters a[aria-current], .choices [aria-pressed="true"], .choice [aria-pressed="true"] { background: var(--color-wash); color: var(--color-accent); }
+.chapters a[aria-current]::before { color: inherit; }
+.pages { min-width: 0; }
+.pages section { animation: change var(--dur-short) var(--ease-out); }
+.pages section > p { margin-block: var(--space-md); font-size: var(--text-lead); line-height: 1.45; color: var(--color-muted); max-width: 55ch; }
+.book .switch { margin-top: var(--space-xs); }
+.walk { display: grid; grid-template-columns: 168px minmax(0,1fr); gap: var(--space-lg); margin-top: var(--space-l); align-items: start; }
+.choices, .choice, .controls { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.choices { margin-block: var(--space-l) var(--space-lg); }
+.walk .choices { margin: 0; display: grid; gap: var(--space-2xs); counter-reset: step; }
+.choices button, .choice button { border-radius: var(--radius); padding-inline: var(--space-md); min-height: 44px; font-weight: 600; border: 1px solid var(--color-rule); }
+.walk .choices button { border: none; text-align: left; counter-increment: step; }
+.walk .choices button::before { content: counter(step); display: inline-block; min-width: 30px; font: 600 1.375rem var(--font-note); }
+.sheet { background: var(--color-paper-2); border-radius: var(--radius-panel); padding: var(--space-l); overflow-wrap: anywhere; }
+.sheet p { margin-top: var(--space-md); font-size: var(--text-lg); }
+.sheet h3 { font-size: var(--text-title); }
+.sheet dl { margin: var(--space-lg) 0 0; }
+.sheet dl div { display: grid; grid-template-columns: 116px minmax(0,1fr); padding-block: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.sheet dt { color: var(--color-muted); }
+.sheet dd { margin: 0; font-weight: 600; }
+.sheet pre, #desk-term { margin-top: var(--space-lg); }
+.sheet a, .play, .turn { color: var(--color-accent); }
+.controls { align-items: center; margin-top: var(--space-lg); gap: var(--space-lg); }
+.play { font-weight: 600; min-height: 44px; }
+.turn { display: block; margin-top: var(--space-xl); border-top: 1px solid var(--color-rule); padding-top: var(--space-lg); font-size: var(--text-lg); font-weight: 600; }
+.conflict { padding-block: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.conflict h3 { font-size: var(--text-lead); }
+.conflict p { margin-block: var(--space-xs) var(--space-md); }
+#approve { margin-top: var(--space-lg); }
+.bad, .warn { color: var(--color-error); }
+.cmd { color: var(--color-accent); }
+@media (max-width: 64rem) {
+  .book { grid-template-columns: 208px minmax(0,1fr); gap: var(--space-l); }
+  .walk { grid-template-columns: minmax(0,1fr); }
+  .walk .choices { display: flex; }
+  .walk .choices button::before { min-width: 20px; }
+}
+@media (max-width: 50rem) {
+  .book { grid-template-columns: minmax(0,1fr); padding-block: var(--space-l); }
+  .chapters { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: var(--space-md); }
+  .chapters a { min-height: 44px; padding-inline: var(--space-xs); gap: var(--space-xs); font-size: var(--text-sm); }
+  .book h1 { font-size: var(--text-lead); }
+  .sheet { padding: var(--space-ml); }
+  .sheet dl div { grid-template-columns: minmax(0,1fr); gap: var(--space-2xs); }
+  .choices button { padding-inline: var(--space-xs); }
+  .pages { scroll-margin-top: var(--space-md); }
+}
+@media (max-width: 23rem) { .chapters a::before { display: none; } }
+@media (scripting: none) {
+  .book .switch, .walk, .choices, .sheet, #approve { display: none; }
+}

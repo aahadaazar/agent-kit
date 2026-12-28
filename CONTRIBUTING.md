@@ -156,6 +156,16 @@ Every bug that involves a repo shape the kit got wrong becomes a folder under `t
 
 The CLI orchestrates tools. It does not reimplement them. If a feature needs a parser, a linter rule engine or a package manager, find the existing tool and call it.
 
-## The interactive guide
+## Website and interactive guide
 
-`docs/index.html` is a single static page (no build step) served by GitHub Pages from `/docs`. Its language data is a copy of `presets/languages/`, so update the `LANGS` block when a preset changes. The GIFs in `docs/assets/` were recorded from this page with Playwright and converted with ffmpeg. `docs/assets/terminal.svg` replays real CLI output.
+Serve the static site with `python3 -m http.server 8000 --directory docs` and open [localhost](http://localhost:8000/). The home page and [project guide](docs/guide.html) share styles and navigation. Both work without a build step.
+
+Deploy the site to the `agentkit` Cloudflare Pages project with `npx wrangler pages deploy docs --project-name agentkit --branch main`. The custom domain `agentkit.aahadaazar.com` needs a proxied CNAME to `agentkit-12s.pages.dev` in the `aahadaazar.com` zone.
+
+The hosted MCP server runs as a separate Worker at `https://mcp.agentkit.aahadaazar.com/mcp`. Deploy it with `npx wrangler deploy --config mcp/wrangler.jsonc`. Its preview approvals use a Durable Object and expire after 30 minutes. Browser Integrity Check must be skipped for this hostname so MCP clients can make API requests without a browser challenge.
+
+- Keep the role examples in `docs/index.html` and `AGENTS` in `docs/guide.js` aligned with `presets/skills.json`. Check the language and verification examples against `presets/languages/` and `presets/global.json`.
+- Test the CLI copy buttons, role selection with the arrow keys, and the guide on a phone and desktop. Previous bookmarks such as `#phase0` should still open the matching chapter.
+- Follow the [brand guide](docs/brand.md) when changing artwork or copy.
+
+The project lockfile pins Hallmark and Unslop for design work. Their local installations live outside the public skill catalog. They are optional for developing the site.

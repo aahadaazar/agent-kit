@@ -1,0 +1,45 @@
+@font-face {
+  font-family: Figtree;
+  src: url("assets/fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+:root {
+  --font-display: Figtree, sans-serif;
+  --font-body: Figtree, system-ui, sans-serif;
+  --font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --color-paper: #fff;
+  --color-paper-2: oklch(97.6% .003 255);
+  --color-paper-3: oklch(94.5% .004 255);
+  --color-ink: oklch(18% .003 255);
+  --color-ink-2: oklch(34% .004 255);
+  --color-muted: oklch(45% .008 255);
+  --color-rule: oklch(89% .005 255);
+  --color-accent: oklch(49% .278 264);
+  --color-wash: oklch(96% .023 257);
+  --color-focus: var(--color-accent);
+  --color-error: oklch(48% .16 25);
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-ml: 20px; --space-lg: 24px; --space-l: 32px;
+  --space-xl: 40px; --space-xxl: 48px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-sm: .9375rem; --text-md: 1rem; --text-lg: 1.125rem;
+  --text-lead: clamp(1.125rem, 1.65vw, 1.375rem);
+  --text-display: clamp(4rem, 7.45vw, 6.75rem);
+  --text-section: clamp(2.125rem, 3.6vw, 3.25rem);
+  --text-title: clamp(1.5rem, 2.2vw, 2rem);
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --dur-micro: 140ms; --dur-short: 240ms;
+  --container: 1320px; --gutter: 64px; --gap-columns: 32px;
+  --section-gap: 128px; --section-gap-s: 80px;
+  --radius: 8px; --radius-panel: 16px;
+}
+@font-face {
+  font-family: Caveat;
+  src: url("assets/fonts/caveat.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  --font-note: Caveat, cursive;
+  --color-accent-ink: var(--color-paper);
+}

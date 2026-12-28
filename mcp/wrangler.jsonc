@@ -1,0 +1,26 @@
+{
+  "name": "agent-kit-mcp",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "mcp.agentkit.aahadaazar.com",
+      "custom_domain": true
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PREVIEWS",
+        "class_name": "PreviewState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PreviewState"]
+    }
+  ]
+}

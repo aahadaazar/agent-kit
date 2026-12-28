@@ -1,0 +1,8 @@
+# Project-only design tools, restored from skills-lock.json
+/.agents/skills/hallmark/
+/.agents/skills/unslop/
+.hallmark/
+
+# Local dependencies and Wrangler state
+node_modules/
+.wrangler/

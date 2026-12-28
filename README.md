@@ -1,242 +1,161 @@
-# Agent Kit
+# [![Agent Kit. One agent, six roles.](docs/assets/readme.png)](https://agentkit.aahadaazar.com/)
 
-Give your coding agent **13 skills and six specialized roles** for work from the first product question through QA. Ask for a specific skill, combine roles, or let your agent choose based on the task.
+**Agent Kit gives your coding agent 13 skills for planning, designing, building and testing software.** Ask for a role by name or describe the work and let your agent choose.
 
-[![tests](https://github.com/aahadaazar/agent-kit/actions/workflows/test.yml/badge.svg)](https://github.com/aahadaazar/agent-kit/actions/workflows/test.yml)
-[![npm version](https://img.shields.io/npm/v/%40aahadaazar%2Fagent-kit)](https://www.npmjs.com/package/@aahadaazar/agent-kit)
+> Use Agent Kit’s Builder role to fix duplicate back-in-stock alerts. Write a failing test for two clicks on the same item. Show me the plan before you change any files.
+
+[Explore the roles](https://agentkit.aahadaazar.com/#roles) · [Project guide](https://agentkit.aahadaazar.com/guide.html) · [npm](https://www.npmjs.com/package/@aahadaazar/agent-kit) · [Changelog](CHANGELOG.md)
 
 ## Quick start
 
-| What you want | Where to start | Requirements |
-|---|---|---|
-| Use skills across repositories and choose which files to save | [Run the local MCP server](#local-mcp-server) once for all your projects | Node.js 20+, Git and a Streamable HTTP MCP client |
-| Keep a project playbook, approval gates, hooks and verification commands in a repository | [Install the CLI](#cli-quick-start) in that project | Node.js 18+ and Git |
+[Install the project CLI](#cli-quick-start) to add the playbook, approvals and automated checks to a repository. You’ll need Git and Node.js 18+.
 
-[Roles and skills](#roles-and-skills) · [Interactive guide](https://aahadaazar.github.io/agent-kit/) · [Case study](#built-with-agent-kit)
+## Hosted MCP
 
-## Local MCP server
+Connect an MCP client that supports Streamable HTTP to `https://mcp.agentkit.aahadaazar.com/mcp` to use all six roles across repositories.
 
-### 1. Start the server
+For Claude Code, run `claude mcp add --transport http agent-kit https://mcp.agentkit.aahadaazar.com/mcp`. The [MCP reference](https://github.com/aahadaazar/agent-kit/tree/main/mcp) covers the tools and approval flow.
 
-Clone Agent Kit once, outside the projects you want to work on. If you already have a checkout, run the two npm commands from its root. The server ships in the source repository only.
+### Example request
 
-```bash
-git clone https://github.com/aahadaazar/agent-kit.git
-cd agent-kit
-npm ci --prefix mcp --ignore-scripts
-npm start --prefix mcp
-```
+> Use Agent Kit to scope back-in-stock alerts. Should a shopper be able to subscribe to a specific size? Ask me about edge cases. Keep the spec in chat.
 
-Leave this terminal running. The server listens on `http://127.0.0.1:4317/mcp`. You can check [server health](http://127.0.0.1:4317/health) in a browser. To restart after a reboot or a change to the skill files, run `npm start --prefix mcp` again from the Agent Kit checkout.
+1. **Choose skills.** Your agent can call `discover_skills` to find a match. For this request it might pick Product.
+2. **Review the scope.** With `preview_guidance`, your agent can show you the proposed work and file paths. Change the scope or approve some, all or none of the files.
+3. **Get to work.** After you agree, `load_guidance` returns the instructions and their references. Your agent applies them in the conversation.
 
-### 2. Connect Claude Code once
-
-In another terminal, register the server at [user scope](https://code.claude.com/docs/en/mcp#user-scope) and check the connection.
-
-```bash
-claude mcp add --transport http --scope user agent-kit http://127.0.0.1:4317/mcp
-claude mcp get agent-kit
-```
-
-Once Claude Code reports **Connected**, open it in any repository. You can skip `kit init`. No project needs a `.kit/` directory, skill copies or hook changes.
-
-### 3. Try it in two repositories
-
-**In a backend repository**, name a role and choose the scope.
-
-> Use Agent Kit’s Builder role to fix duplicate signups. Start with a failing test. Show me which files you’d change and ask about any other requirements before you begin.
-
-**In a frontend repository**, let the agent choose the skills.
-
-> Use Agent Kit to review checkout for keyboard accessibility and slow React renders. Show me your approach first and keep the findings in chat.
-
-### What happens when you ask for Builder?
-
-1. **Discover.** Your agent can call `discover_skills` to read short descriptions. Builder includes `tdd` and `react-performance`. The agent can omit React guidance in a backend project.
-2. **Preview.** `preview_guidance` resolves the selection. For `tdd`, it adds `module-design` and `domain-language` as references. Your agent presents the proposed work and file paths, asks about additional requirements and waits for your answer.
-3. **Load.** After you agree, `load_guidance` returns the selected instructions and references together, each once. Your agent uses them in the current conversation and performs the work with its own tools.
-
-**Chat is the default.** You can approve all, some or none of the proposed files. The server rejects paths missing from the preview and has no file-writing tools. Your agent is responsible for obtaining your approval and enforcing it when using its own tools.
-
-See the [MCP guide](https://github.com/aahadaazar/agent-kit/tree/main/mcp) for other clients, changing the port, disconnecting and examples of tool calls.
+**Chat is the default.** The server rejects file paths missing from the preview and has no file-writing tools. Your agent must get your approval and respect it when using its own tools. You can skip `kit init` and leave project hooks untouched.
 
 ## Roles and skills
 
-Each skill has one default owner in the [registry](presets/skills.json). With MCP, you can combine roles and individual skills in one request. Roles give your current agent instructions. Loading a role does not launch a separate agent.
+Here’s how the six roles approach the same store feature. With MCP, a role gives instructions to your current agent. You can combine roles or pick a single skill.
 
-| Role | Default skills | Responsibility |
-|---|---|---|
-| `product` | `interview`, `domain-language`, `scope-review`, `write-spec` | Clarify the problem, agree on scope and write testable requirements |
-| `architect` | `architecture-audit`, `module-design`, `write-tickets` | Assess structure, design interfaces and plan implementation |
-| `designer` | `visual-direction`, `design-review` | Design and review proposed UI |
-| `ui-auditor` | `ui-audit` | Rank issues in shipped UI without editing code |
-| `builder` | `tdd`, `react-performance` (React only) | Implement agreed behaviour test-first |
-| `qa` | `browser-testing` (UI only) | Verify acceptance criteria and report failures |
+| Role | Back-in-stock alerts | Default skills |
+| --- | --- | --- |
+| **Product** | Decide who can subscribe and what counts as a restock. | `interview`, `domain-language`, `scope-review`, `write-spec` |
+| **Architect** | Plan the connection between inventory and the mailer. | `architecture-audit`, `module-design`, `write-tickets` |
+| **Designer** | Sketch signup, confirmation and error states. | `visual-direction`, `design-review` |
+| **UI auditor** | Rank accessibility issues in the shipped form without editing code. | `ui-audit` |
+| **Builder** | Reproduce a double signup with a test, then fix it. | `tdd`, `react-performance` for React |
+| **QA** | Restock the item and check that only one email arrives. | `browser-testing` for UI work |
 
-> Use Agent Kit’s product and architect roles to scope team invitations. Include design-review for the proposed screens. Ask before saving a spec or tickets.
-
-<p align="center">
-  <img src="docs/assets/agents.gif" alt="Agent graph: selecting each agent highlights the skills it owns" width="900">
-</p>
+The [registry](presets/skills.json) lists each skill’s owner, conditions and references. For example, `tdd` brings in `module-design` and `domain-language`. Each reference loads once per request.
 
 ## CLI quick start
 
-The CLI installs the [project playbook](KIT.md) and role files in each repository. The lead agent runs setup and assigns work to specialists. It copies their skills into `.kit/skills/` on demand. The CLI has no runtime dependencies and works with Claude Code, Codex, Cursor, Gemini CLI and OpenCode.
+From the project root, **preview first**. Use version 0.4.0 or newer. Earlier versions can write files even with `--dry-run`.
 
-Use Node.js 18 or newer and Git. Preview and install from your project root. Use version 0.4.0 or later for previews. Older versions can write files even when passed `init --dry-run`.
-
-```bash
+```sh
 npx @aahadaazar/agent-kit init --dry-run
+```
+
+Review the proposed files and conflicts. To install, run the following command.
+
+```sh
 npx @aahadaazar/agent-kit init
 ```
 
-For a global install, run `npm install -g @aahadaazar/agent-kit`, then `kit init`. The GitHub alternative is `npx github:aahadaazar/agent-kit init`.
-
-The preview lists proposed changes and conflicts without writing files. The kit installs into the folder you run it from, never a parent. Inside a bigger repository it asks first; pass `--root <path>` to choose. It refuses your home folder.
-
-Then give your agent this prompt.
+Then tell your coding agent what to do.
 
 > Read .kit/KIT.md and run Phase 0.
 
-Phase 0 reviews conflicts and can install tools and configure hooks. Existing Git hooks and `core.hooksPath` are preserved; follow the printed instructions to add verification manually when needed.
+The lead agent reviews your tools, asks about conflicts and proposes setup changes. Approve the ones you want. If you already use Git hooks or `core.hooksPath`, follow the printed instructions to integrate verification.
 
-After setup, try a request like this in a storefront project.
+The CLI has no runtime dependencies. It works with Claude Code, Codex, Cursor, Gemini CLI and OpenCode. It installs in the selected folder and refuses your home directory. Inside a larger repository, confirm the target or choose it with `--root <path>`.
 
-> Let shoppers sign up for a back-in-stock alert. Reuse our mailer, leave checkout alone and show me the plan before you edit anything. Check that clicking twice only creates one signup.
+<details>
+<summary>Global, GitHub and Skills.sh installation</summary>
 
-The playbook tells your agent to ask for approval and have a separate QA role review the change. You can rerun the project's configured checks yourself with `node .kit/cli/bin/kit.js verify --stage ci`. To check duplicate signups automatically, include a test for that behavior in the project's test suite.
+Install globally with `npm install -g @aahadaazar/agent-kit`, then run `kit init`. For a GitHub checkout via npx, use `npx github:aahadaazar/agent-kit init`.
 
-### Optional setup through Skills.sh
+To give Codex the [setup skill](https://www.skills.sh/aahadaazar/agent-kit/agent-kit) in a project, run this there.
 
-To add the [Agent Kit setup skill](https://www.skills.sh/aahadaazar/agent-kit/agent-kit) to Codex, run this in the target project.
-
-```bash
+```sh
 npx skills@1.11.0 add aahadaazar/agent-kit --skill agent-kit --agent codex
 ```
 
-Ask Codex to “Use agent-kit to preview setup in this project.” The skill uses the published 0.4.0 CLI and asks before applying changes. Installing the skill alone leaves `.kit/` untouched.
+Ask Codex to “Use agent-kit to preview setup in this project.” The skill uses CLI 0.4.0 and asks before applying changes. Installing the skill alone leaves `.kit/` untouched.
 
-Remove the setup skill with `npx skills@1.11.0 remove agent-kit --agent codex`. Project removal is separate. See the [Skills.sh plan](https://github.com/aahadaazar/agent-kit/blob/main/docs/plans/03-skills-sh.md) for public discovery checks.
+To remove just the setup skill, use `npx skills@1.11.0 remove agent-kit --agent codex`.
 
-## What the CLI adds to your project
-
-| Path | When |
-|---|---|
-| `.kit/` (CLI, playbook, tool manifest, skill registry, state) | `init` |
-| one role file per agent, in `.claude/agents/` (Claude Code) or `.kit/agents/` | `init` |
-| `.kit/skills/<name>/` | the first time an agent that uses the skill starts work |
-| `pre-commit` and `pre-push` in `.git/hooks/`, two hooks in `.claude/settings.json` | Phase 0, with your approval |
-| marked block in `AGENTS.md` / `CLAUDE.md` | Phase 0 |
-| `work/` for specs, designs and plans | when a feature reaches that stage |
-
-The CLI records paths and content hashes for files it creates in `.kit/install.json`. Keep this record for upgrades and removal. Older installations without a record require manual review. Initialization skips conflicting files. Later setup can install project dependencies or global tools; review its proposed changes before proceeding.
-
-## Upgrade and removal
-
-**Biome 2 projects.** If Biome reports a nested configuration, check for `.kit/cli/templates/biome.json`. Version 0.4.0 bundled its template under that name. Existing project configs are preserved. If your checks scan kit files, add `"!!.kit"` at the end of the root config's `files.includes` list. If there is no list, use `"includes": ["**", "!!.kit"]` under `files`.
-
-Preview an upgrade with `npx @aahadaazar/agent-kit@latest init --upgrade --dry-run`. Remove `--dry-run` to update unchanged kit files while keeping local edits and preferences. An edited `.kit/KIT.md` stays in place.
-
-Remove any kit hook commands you merged into shared settings or custom Git hooks before deleting the CLI. Preview removal with `node .kit/cli/bin/kit.js uninstall --dry-run`, then run `node .kit/cli/bin/kit.js uninstall`. You can also use `npx @aahadaazar/agent-kit uninstall --dry-run` and `npx @aahadaazar/agent-kit uninstall`. Removal deletes unchanged tracked additions and the exact marked instruction block; shared files and settings, separately installed tools, logs, state, and modified or untracked files remain for manual review.
-
-## CLI data and reporting
-
-Detection reads project files and configuration to identify languages, tools, and hooks. The kit stores its manifest, state and logs in `.kit/`; skill installation may fetch files from the kit repository. Tool installation may contact package registries. Setup and verification run project commands with the current environment, including any exported credentials. Review the manifest and project scripts before running them. Your coding agent handles prompts and files under its own data policy. `kit report` writes a report locally and prints a prefilled issue link without sending it. Paths and the username are redacted, but review the report for sensitive information before sharing it. See [SECURITY.md](SECURITY.md) for security reporting.
-
-## See it catch a bug
-
-The agent writes a typo. The edit hook fails it on the spot. The agent tries to loosen the linter config instead of fixing the code, and gets blocked. It fixes the code, and the commit goes through.
-
-<p align="center">
-  <img src="docs/assets/terminal.svg" alt="Terminal: ruff reports an undefined name after an edit, an edit to ruff.toml is blocked with KIT-E210, then the commit passes" width="860">
-</p>
+</details>
 
 ## How a change moves
 
-The installed playbook takes a feature through these stages. Explore the agents, setup decisions and language presets in the [interactive guide](https://aahadaazar.github.io/agent-kit/).
+Follow the [interactive walkthrough](https://agentkit.aahadaazar.com/guide.html#workflow) or read the [playbook](KIT.md).
 
-<p align="center">
-  <img src="docs/assets/line.gif" alt="An existing project runs baseline, audit and triage, then joins the main line through intake, PRD, design, plan, build, QA and release. Signal lamps light at the edit, commit, push and ci checks." width="900">
-</p>
+An existing project starts with a baseline, an audit and your decision about what to fix. New and existing projects then follow the same path. Product clarifies the request, you review the spec and design, and the architect breaks the plan into tickets. The builder works test-first. QA checks the result against the spec before you approve release.
 
-```mermaid
-flowchart LR
-  subgraph existing["Existing projects start here"]
-    B[Baseline<br/>kit verify --stage ci] --> A[Audit<br/>architect + ui-auditor] --> T{Triage<br/>you decide}
-  end
-  T --> I
-  I[Intake<br/>interview] --> P[Spec<br/>scope-review + write-spec] --> D[Design<br/>engineering + UI] --> PL[Plan<br/>write-tickets] --> BU[Build<br/>tdd]
-  BU -- "edit / commit / push checks" --> BU
-  BU --> Q[QA<br/>kit verify --stage ci + browser tests] --> R[Release]
-  Q -- "fails, max 2 CI rounds" --> BU
+### When the CLI runs checks
+
+| Stage | Scope | Checks |
+| --- | --- | --- |
+| `edit` | Edited file | Format, fix lint issues and lint again |
+| `commit` | Staged files | Edit checks plus optional secret scanning |
+| `push` | Changed languages | Type checks and tests |
+| `ci` | Whole project | All configured checks, including audits |
+
+With the guard hook enabled, an agent needs your approval to edit protected tool and hook settings. To rerun the full checks yourself, use `node .kit/cli/bin/kit.js verify --stage ci`.
+
+### Supported languages
+
+TypeScript and JavaScript, Python, Go and Rust have presets. Java and Kotlin, Ruby, PHP and .NET presets are experimental. [Explore the tools for each language](https://agentkit.aahadaazar.com/guide.html#languages) or adjust the commands in `.kit/tools.json`.
+
+## What the CLI adds to your project
+
+| When | What changes |
+| --- | --- |
+| `init` | The CLI, playbook, manifest, registry and install record in `.kit/`. Role files go in `.claude/agents/` or `.kit/agents/`. |
+| Phase 0 | State and a marked instruction block in `AGENTS.md` or `CLAUDE.md`. With approval, tools and verification hooks. |
+| A role starts work | Its skills and references under `.kit/skills/`. |
+| A feature needs documents | Specs, designs and plans under `work/`. |
+
+Keep `.kit/install.json`. Its file list and hashes distinguish original files from your changes during upgrades and removal. Older installations without this record need manual review.
+
+## Upgrade and removal
+
+Preview an upgrade. Remove `--dry-run` to update unchanged files and keep local edits and preferences.
+
+```sh
+npx @aahadaazar/agent-kit@latest init --upgrade --dry-run
 ```
 
-Every arrow into the next box is a gate. A gate passes when you approve it, or when `kit verify` exits 0.
+For removal, first take out kit commands you merged into custom hooks or shared settings. Preview the remaining changes.
 
-## Existing repos keep their say
+```sh
+node .kit/cli/bin/kit.js uninstall --dry-run
+```
 
-When the repo already uses ESLint, Prettier, Husky, mypy and so on, the kit does not overwrite them. Each clash becomes a question, and nothing installs until every one has an answer.
+Run `node .kit/cli/bin/kit.js uninstall` to remove unchanged tracked additions and the exact marked instruction block. You can also use `npx @aahadaazar/agent-kit uninstall` with or without `--dry-run`. Review shared files and settings, separately installed tools, logs, state, and modified or untracked files yourself.
 
-<p align="center">
-  <img src="docs/assets/desk.gif" alt="Conflict desk: choosing keep or switch for the formatter, linter and git hooks, then approving shows the install plan" width="900">
-</p>
+<details>
+<summary>Biome 2 reports a nested configuration</summary>
 
-## When the CLI runs checks
+Version 0.4.0 bundled `.kit/cli/templates/biome.json`. If Biome scans kit files, append `"!!.kit"` to the root configuration’s `files.includes`. If you have no list yet, use `"includes": ["**", "!!.kit"]` under `files`.
 
-| Stage | Runs | Triggered by |
-|---|---|---|
-| `edit` | format (fix), lint (fix), lint, on the edited file | agent hook after every edit |
-| `commit` | format (fix), lint (fix), lint, secrets, on staged files | git pre-commit (written by the kit) |
-| `push` | typecheck, test, for changed languages | git pre-push, builder gate |
-| `ci` | everything | GitHub Actions, QA gate |
+</details>
 
-A `guard` hook stops agents from editing lint, format, type checker, hook or kit config files. Only you can approve those changes.
+## CLI data and reporting
 
-## Supported languages
+Detection reads local project files and configuration. The kit stores its manifest, state and logs under `.kit/`. Skill installation may fetch from this repository. Tools may contact package registries. Check the manifest and scripts before running setup or verification because commands inherit your environment, including exported credentials. Your agent’s data policy applies to prompts and files.
 
-| Preset | Format | Lint | Typecheck | Test | Audit |
-|---|---|---|---|---|---|
-| TypeScript / JavaScript | Biome | Biome | tsc | Vitest (or your test script) | npm/pnpm/yarn audit |
-| Python | Ruff | Ruff | Pyright | pytest | pip-audit |
-| Go | gofmt | golangci-lint | go vet | go test | govulncheck |
-| Rust | rustfmt | clippy | cargo check | cargo test | cargo-audit |
-| Java/Kotlin (Maven, Gradle), experimental | Spotless (add the plugin) | | compile | test | |
-| Ruby, experimental | RuboCop (layout) | RuboCop | | RSpec / rake test | bundler-audit |
-| PHP, experimental | php-cs-fixer | | PHPStan | PHPUnit | composer audit |
-| C# / .NET, experimental | dotnet format | | dotnet build -warnaserror | dotnet test | dotnet list package --vulnerable |
-| All languages | | | | | gitleaks (secrets, optional) |
-
-Experimental presets have not been run against a real repo yet. Expect to adjust a command on first use, and please report what you change. Anything not covered can be added by hand to `.kit/tools.json`.
+`node .kit/cli/bin/kit.js report` writes a local report and prints a prefilled issue link. It redacts paths and the username and sends nothing. Review the report before sharing it. See [error codes](docs/errors.md) and [security reporting](SECURITY.md).
 
 ## Built with Agent Kit
 
-[Who made this order late?](https://case-files.aahadaazar.workers.dev/order-late/) is a computer vision prototype I built with Agent Kit in two days of hands-on work on a small AI token budget. It tracks when a bag is ready, when the rider arrives and when the bag leaves the counter.
+[Who made this order late?](https://case-files.aahadaazar.workers.dev/order-late/) is a computer vision prototype I built in two days with Agent Kit. It tracks when the bag is ready, when the rider arrives and when the bag leaves the counter.
 
-I set one rule before building out the simulation. The pipeline had to get one pickup right before I created six more scenarios. It reached the right verdict in all seven simulations and passed eight of nine checks. When the camera's view was blocked, it still recorded one arrival too late. Testing on real pickup footage is the next step.
-
-## Repo layout
-
-```
-bin/kit.js            the CLI (one file, no dependencies)
-mcp/                  local HTTP server for roles and skills (source checkout only)
-presets/languages/    one JSON per language
-presets/global.json   stages, secrets scanner, git hooks
-presets/skills.json   skill registry: owner, conditions, dependencies
-skills/               Markdown skills shared by the server and CLI
-agents/               shared role guidance and CLI workflow instructions
-templates/            config files the CLI writes when they are missing
-docs/index.html       the interactive guide
-docs/errors.md        every error code and what to do
-test/                 node:test suite and sample repos
-KIT.md                the playbook copied to .kit/KIT.md
-```
+I made the pipeline get one pickup right before adding six more scenarios. It reached the right verdict in all seven simulations and passed eight of nine checks. A blocked camera still caused one late arrival timestamp. The next test is real pickup footage.
 
 ## Development
 
-```bash
-npm test                 # offline CLI test suite
-npm test --prefix mcp    # after installing the MCP dependencies
+```sh
+npm test
 node bin/kit.js help
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for adding a language, releases, and how bug reports work. Something broke in your project? Run `node .kit/cli/bin/kit.js report`: it writes a redacted report and a prefilled issue link, and sends nothing on its own.
+For MCP tests, see [Maintain the catalog](https://github.com/aahadaazar/agent-kit/tree/main/mcp#maintain-the-catalog).
+
+The CLI lives in `bin/kit.js` and the MCP implementation in `mcp/`. Both use `agents/`, `skills/` and `presets/skills.json`. Look in `templates/` for generated configs, `presets/languages/` for tool defaults and `test/` for CLI fixtures.
+
+See [Contributing](CONTRIBUTING.md) for the website, releases and language support.

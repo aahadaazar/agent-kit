@@ -6,7 +6,10 @@
     "node": ">=20"
   },
   "scripts": {
+    "build:catalog": "node scripts/build-catalog.js",
+    "prestart": "npm run build:catalog",
     "start": "node server.js",
+    "pretest": "npm run build:catalog",
     "test": "node --test server.test.js"
   },
   "dependencies": {

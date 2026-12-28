@@ -1,30 +1,16 @@
 # Agent Kit MCP
 
-Run one local server and use its 13 skills and six roles across projects. The calling agent reads the project, asks questions and applies the guidance. The server reads only this checkout's catalog and Markdown. It has no project setup, shell, file-writing or publishing tools.
+Connect an MCP client that supports [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http) to `https://mcp.agentkit.aahadaazar.com/mcp`.
 
-## Start and connect
+For Claude Code:
 
-From the root of an Agent Kit checkout, use Node.js 20 or later. The standalone server uses the official MCP SDK and has its own lockfile. The published CLI package does not include the server.
-
-```bash
-npm ci --prefix mcp --ignore-scripts
-npm start --prefix mcp
+```sh
+claude mcp add --transport http agent-kit https://mcp.agentkit.aahadaazar.com/mcp
 ```
 
-Leave that terminal running. Stop it with Ctrl+C. Restart with the second command after editing the catalog or Markdown. To select another port, use `PORT=4321 npm start --prefix mcp` in a POSIX shell and adjust the URL below.
+One connection will give your coding agent access to all 13 skills and six roles across projects. The agent reads your project, asks questions and applies the guidance. The server supplies instructions and has no project setup, shell, file-writing or publishing tools.
 
-In another terminal, register it once for all your projects in [Claude Code](https://code.claude.com/docs/en/mcp#user-scope).
-
-```bash
-claude mcp add --transport http --scope user agent-kit http://127.0.0.1:4317/mcp
-claude mcp get agent-kit
-```
-
-To disconnect, run `claude mcp remove agent-kit --scope user`. Other MCP clients can use [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http) at the same URL. To check the server from a browser, open [the health endpoint](http://127.0.0.1:4317/health). The MCP endpoint requires an MCP client and returns 405 on a browser GET.
-
-The server listens only on IPv4 loopback. Any local process can connect without credentials. Keep it on a trusted machine and avoid forwarding the port. Neither the server nor the client connection needs a project-local configuration file.
-
-## Try it
+## Example prompts
 
 - **Agent chooses** — “Use Agent Kit to turn this back-in-stock alert idea into a testable spec. Ask me what's missing before you start.”
 - **Name a skill** — “Use architecture-audit on our billing module. Keep the findings in chat.”
@@ -59,7 +45,7 @@ This includes architecture audit, module design and scope review, with domain la
 }
 ```
 
-The server checks that approved paths appeared in the preview. The client is responsible for obtaining real consent and enforcing permissions on its own tools. The server cannot observe the conversation or prevent another tool from writing files. Preview IDs are single-use. The process keeps at most 128 pending previews in memory. Restarting clears them.
+The server checks that approved paths appeared in the preview. The client is responsible for obtaining real consent and enforcing permissions on its own tools. The server cannot observe the conversation or prevent another tool from writing files. Preview IDs are single-use and expire after 30 minutes. Hosted previews are stored in Cloudflare Durable Objects so they survive separate Worker requests.
 
 ## Maintain the catalog
 
@@ -67,4 +53,15 @@ The server loads [the registry](../presets/skills.json) at startup. Each enabled
 
 The text before `{{skills}}` in each [role template](../agents) is shared with MCP. Keep it self-contained. Put installed workflow steps, commands and destinations after that marker or in the CLI's shared rules. Keep the skill bodies usable in chat.
 
-Run `npm test --prefix mcp` at the repository root. Tests use a real SDK client over ephemeral loopback ports.
+To test catalog changes, run the following from the repository root with Node.js 20 or later. The test suite starts its own server.
+
+```sh
+npm ci --prefix mcp --ignore-scripts
+npm test --prefix mcp
+```
+
+To deploy the MCP Worker, run the following from the repository root after testing. Wrangler credentials must have Workers and Durable Objects write access.
+
+```sh
+npx wrangler deploy --config mcp/wrangler.jsonc
+```

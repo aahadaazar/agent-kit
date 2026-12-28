@@ -1,37 +1,10 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const registry = require('../presets/skills.json');
-
-// Read the kit's single-line frontmatter fields only. No paths come from MCP callers.
-function document(file, name) {
-  const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
-  const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
-  if (!match) throw new Error(`Missing frontmatter in ${file}`);
-  const [, header, body] = match;
-  const field = key => header.match(new RegExp(`^${key}: (.+)$`, 'm'))?.[1].trim();
-  if (field('name') !== name || !body.trim()) throw new Error(`Invalid document: ${file}`);
-  return { body: body.trim(), description: field('description'), when: field('when') };
-}
-
+const catalog = require('./catalog-data.json');
 const skills = new Map();
 const roles = new Map();
-for (const { name, owner, enabled, when, uses = [] } of registry.skills) {
-  if (enabled === false) continue;
-  const { body, description } = document(`skills/${name}/SKILL.md`, name);
-  if (!description || skills.has(name)) throw new Error(`Invalid skill: ${name}`);
-  skills.set(name, { name, description, owner, when, uses, body });
-
-  if (!roles.has(owner)) {
-    const role = document(`agents/${owner}.md`, owner);
-    // The introduction is shared. The installed workflow follows the skills table.
-    const [intro, workflow] = role.body.split('{{skills}}');
-    if (!intro.trim() || !workflow) throw new Error(`Invalid role: ${owner}`);
-    roles.set(owner, { name: owner, description: intro.trim(), when: role.when, skills: [] });
-  }
-  roles.get(owner).skills.push(name);
-}
+for (const role of catalog.roles) roles.set(role.name, role);
+for (const skill of catalog.skills) skills.set(skill.name, skill);
 for (const skill of skills.values()) {
   for (const ref of skill.uses) {
     if (!skills.has(ref)) throw new Error(`${skill.name} needs unavailable skill: ${ref}`);

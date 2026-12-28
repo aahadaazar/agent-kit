@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 44" fill="#141415">
+  <title>Agent Kit</title>
+  <g transform="rotate(-5 24 22)">
+    <path d="M14 13V8q0-5 5-5h10q5 0 5 5v5h-5V9q0-1-1-1h-8q-1 0-1 1v4Z"/>
+    <rect x="2" y="11" width="44" height="29" rx="5"/>
+    <path stroke="white" stroke-width="1.7" d="M2 21h8m28 0h8"/>
+    <g fill="white">
+      <ellipse cx="18" cy="23" rx="4" ry="6"/>
+      <ellipse cx="30" cy="23" rx="4" ry="6"/>
+    </g>
+    <ellipse cx="16.5" cy="24" rx="2" ry="3.3"/>
+    <ellipse cx="28.5" cy="24" rx="2" ry="3.3"/>
+    <path d="M21 32q3 3 6 0" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>
