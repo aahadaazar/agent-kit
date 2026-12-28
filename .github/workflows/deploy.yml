@@ -1,0 +1,43 @@
+name: Deploy to Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/test.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Build MCP catalog
+        run: npm run build:catalog --prefix mcp
+      - name: Deploy Pages site
+        uses: cloudflare/wrangler-action@2ef9f398b9175c68f953e40d679493850d640a85 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: d884755c1921edad929d2f27b0278a35
+          wranglerVersion: "4.169.1"
+          command: pages deploy docs --project-name=agentkit --branch=main
+      - name: Deploy MCP Worker
+        uses: cloudflare/wrangler-action@2ef9f398b9175c68f953e40d679493850d640a85 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: d884755c1921edad929d2f27b0278a35
+          wranglerVersion: "4.169.1"
+          command: deploy --config mcp/wrangler.jsonc
